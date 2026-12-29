@@ -86,6 +86,29 @@ interface ViolinExerciseData extends ExerciseData {
  * @returns Complete exercise data with pedagogical metadata
  * @internal
  */
+const SCALE_METADATA_BY_KEY = {
+  G: SCALE_METADATA.G_MAJOR,
+  D: SCALE_METADATA.D_MAJOR,
+  A: SCALE_METADATA.A_MAJOR,
+} as const
+
+function buildScaleNotes(notes: string[], fingerPattern: string) {
+  const fingers = fingerPattern.replace(/\s|\//g, '').split('-')
+  return notes.map((pitch, idx) => {
+    const finger = parseInt(fingers[idx], 10)
+    return {
+      pitch: parsePitch(pitch),
+      duration: DURATION.QUARTER,
+      annotations: !isNaN(finger)
+        ? {
+            fingerNumber: finger >= 1 && finger <= 4 ? (finger as 1 | 2 | 3 | 4) : undefined,
+            bowDirection: (idx % 2 === 0 ? 'down' : 'up') as 'down' | 'up',
+          }
+        : undefined,
+    }
+  })
+}
+
 const createTetrachordExercise = (config: {
   id: string
   key: 'G' | 'D' | 'A'
@@ -97,32 +120,14 @@ const createTetrachordExercise = (config: {
   estimatedDuration?: string
   technicalTechnique?: string
 }): ViolinExerciseData => {
-  const scaleMetadataMap = {
-    G: SCALE_METADATA.G_MAJOR,
-    D: SCALE_METADATA.D_MAJOR,
-    A: SCALE_METADATA.A_MAJOR,
-  }
-
   return {
     id: config.id,
     name: `${config.key} Major Tetrachord (Lower)`,
     description: `Practice the first four notes of the ${config.key} major scale, establishing the foundational finger pattern on the ${config.startingString} string.`,
     category: 'Scales',
     difficulty: 'Beginner',
-    scoreMetadata: scaleMetadataMap[config.key],
-    notes: config.notes.map((pitch, idx) => {
-      const finger = parseInt(config.fingerPattern.split('-')[idx])
-      return {
-        pitch: parsePitch(pitch),
-        duration: DURATION.QUARTER,
-        annotations: !isNaN(finger)
-          ? {
-              fingerNumber: finger >= 1 && finger <= 4 ? (finger as 1 | 2 | 3 | 4) : undefined,
-              bowDirection: idx % 2 === 0 ? 'down' : 'up',
-            }
-          : undefined,
-      }
-    }),
+    scoreMetadata: SCALE_METADATA_BY_KEY[config.key],
+    notes: buildScaleNotes(config.notes, config.fingerPattern),
     startingString: config.startingString,
     fingerPattern: config.fingerPattern,
     tempoRange: { min: 60, max: 120 },
@@ -157,12 +162,6 @@ const createFullScaleExercise = (config: {
   estimatedDuration?: string
   technicalTechnique?: string
 }): ViolinExerciseData => {
-  const scaleMetadataMap = {
-    G: SCALE_METADATA.G_MAJOR,
-    D: SCALE_METADATA.D_MAJOR,
-    A: SCALE_METADATA.A_MAJOR,
-  }
-
   const objectives = [
     `Master the complete ${config.key} major scale across one octave`,
     'Develop smooth string crossing technique',
@@ -182,22 +181,8 @@ const createFullScaleExercise = (config: {
     description: `Complete ${config.key} major scale spanning one octave, requiring string crossing and consistent finger patterns.`,
     category: 'Scales',
     difficulty: 'Intermediate',
-    scoreMetadata: scaleMetadataMap[config.key],
-    notes: config.notes.map((pitch, idx) => {
-      // Simplified finger pattern parsing for full scales
-      const fingers = config.fingerPattern.replace(/\s|\//g, '').split('-')
-      const finger = parseInt(fingers[idx])
-      return {
-        pitch: parsePitch(pitch),
-        duration: DURATION.QUARTER,
-        annotations: !isNaN(finger)
-          ? {
-              fingerNumber: finger >= 1 && finger <= 4 ? (finger as 1 | 2 | 3 | 4) : undefined,
-              bowDirection: idx % 2 === 0 ? 'down' : 'up',
-            }
-          : undefined,
-      }
-    }),
+    scoreMetadata: SCALE_METADATA_BY_KEY[config.key],
+    notes: buildScaleNotes(config.notes, config.fingerPattern),
     startingString: config.startingString,
     fingerPattern: config.fingerPattern,
     tempoRange: { min: 80, max: 144 },

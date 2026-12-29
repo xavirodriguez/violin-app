@@ -16,6 +16,7 @@ import { checkAchievements } from '@/lib/achievements/achievement-checker'
 import type { AchievementCheckStats } from '@/lib/achievements/achievement-definitions'
 import { analytics } from '@/lib/analytics-tracker'
 import { estimateLocalStorageUsagePercent } from '@/lib/storage/storage-monitor'
+import { toMs } from '@/lib/persistence/persistence-core'
 import { toast } from 'sonner'
 
 /**
@@ -93,17 +94,6 @@ function startOfDayMs(ms: number): number {
   const d = new Date(ms)
   d.setHours(0, 0, 0, 0)
   return d.getTime()
-}
-
-/** @internal */
-function toMs(value: unknown): number {
-  if (typeof value === 'number') return value
-  if (value instanceof Date) return value.getTime()
-  if (typeof value === 'string') {
-    const ms = new Date(value).getTime()
-    return Number.isFinite(ms) ? ms : 0
-  }
-  return 0
 }
 
 /**

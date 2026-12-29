@@ -124,25 +124,14 @@ function getLevelColors(): Record<LogLevel, string> {
  * The `error` method is specifically designed to work with `AppError`, ensuring
  * all caught exceptions are logged in a standardized format.
  */
+const createLogMethod =
+  (level: Exclude<LogLevel, 'error'>) => (msg: string, context?: Record<string, unknown>) =>
+    log({ msg, level, context })
+
 export const logger = {
-  debug: (msg: string, context?: Record<string, unknown>) => {
-    const level: LogLevel = 'debug'
-    const payload = { msg, level, context }
-
-    log(payload)
-  },
-  info: (msg: string, context?: Record<string, unknown>) => {
-    const level: LogLevel = 'info'
-    const payload = { msg, level, context }
-
-    log(payload)
-  },
-  warn: (msg: string, context?: Record<string, unknown>) => {
-    const level: LogLevel = 'warn'
-    const payload = { msg, level, context }
-
-    log(payload)
-  },
+  debug: createLogMethod('debug'),
+  info: createLogMethod('info'),
+  warn: createLogMethod('warn'),
   /**
    * Logs a structured error.
    * @param payload - Can be a simple string, or a structured object containing

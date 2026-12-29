@@ -1,5 +1,6 @@
 import { DetectedNote } from './practice-core'
 import { Observation, Ratio01 } from './technique-types'
+import { calculateStdDev } from './math-utils'
 
 /**
  * Calculates real-time technical observations based on a history of recent detections.
@@ -155,23 +156,4 @@ function createToneObservation(avgConfidence: number): Observation {
       'El sonido es débil o poco claro. Aplica un poco más de presión con el arco.',
     evidence: { avgConfidence },
   }
-}
-
-/**
- * Calculates the standard deviation of an array of numbers.
- * @internal
- */
-function calculateStdDev(values: number[]): number {
-  const count = values.length
-  if (count === 0) {
-    return 0
-  }
-
-  const sum = values.reduce((acc, v) => acc + v, 0)
-  const mean = sum / count
-  const squareDiffs = values.map((v) => (v - mean) ** 2)
-  const varianceSum = squareDiffs.reduce((acc, v) => acc + v, 0)
-  const avgSquareDiff = varianceSum / count
-
-  return Math.sqrt(avgSquareDiff)
 }

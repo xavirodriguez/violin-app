@@ -30,6 +30,32 @@ function clearCountdownTimer() {
   }
 }
 
+function activateSession(
+  analyser: AnalyserNode,
+  get: () => PracticeStore,
+  set: (partial: Partial<PracticeStore>) => void,
+) {
+  const sessionToken = Math.random().toString(36).substring(7)
+  practiceService.start(get)
+  const currentState = get().practiceState
+  const newState = currentState ? reducePracticeEvent(currentState, { type: 'START' }) : undefined
+  set({
+    status: 'active',
+    analyser,
+    sessionToken,
+    practiceState: newState,
+    countdown: null,
+    error: undefined,
+  })
+  if (currentState?.exercise) {
+    useAnalyticsStore.getState().startSession({
+      exerciseId: currentState.exercise.id,
+      exerciseName: currentState.exercise.name,
+      mode: 'practice',
+    })
+  }
+}
+
 export interface PracticeStore {
   // Core MVP State
   status: 'idle' | 'ready' | 'active' | 'error'
@@ -138,27 +164,9 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
 
   start: async () => {
     clearCountdownTimer()
-    const sessionToken = Math.random().toString(36).substring(7)
     try {
       const resources = await audioManager.initialize()
-      practiceService.start()
-      const currentState = get().practiceState
-      const newState = currentState ? reducePracticeEvent(currentState, { type: 'START' }) : undefined
-      set({
-        status: 'active',
-        analyser: resources.analyser,
-        sessionToken,
-        practiceState: newState,
-        countdown: null,
-        error: undefined,
-      })
-      if (currentState?.exercise) {
-        useAnalyticsStore.getState().startSession({
-          exerciseId: currentState.exercise.id,
-          exerciseName: currentState.exercise.name,
-          mode: 'practice',
-        })
-      }
+      activateSession(resources.analyser, get, set)
     } catch (err) {
       const appError = toAppError(err)
       set({ status: 'error', error: appError, countdown: null })
@@ -199,25 +207,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
         }
 
         clearCountdownTimer()
-        const sessionToken = Math.random().toString(36).substring(7)
-        practiceService.start()
-        const currentState = get().practiceState
-        const newState = currentState ? reducePracticeEvent(currentState, { type: 'START' }) : undefined
-        set({
-          status: 'active',
-          analyser: resources.analyser,
-          sessionToken,
-          practiceState: newState,
-          countdown: null,
-          error: undefined,
-        })
-        if (currentState?.exercise) {
-          useAnalyticsStore.getState().startSession({
-            exerciseId: currentState.exercise.id,
-            exerciseName: currentState.exercise.name,
-            mode: 'practice',
-          })
-        }
+        activateSession(resources.analyser, get, set)
       }, 1000)
     } catch (err) {
       clearCountdownTimer()

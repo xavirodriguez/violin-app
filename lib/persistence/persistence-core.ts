@@ -84,3 +84,19 @@ function executeValidationAndMerge<T>(params: {
     return currentState
   }
 }
+
+/**
+ * Coerces a persisted timestamp value (number, Date, or ISO string) to epoch milliseconds.
+ *
+ * @param value - Unknown value read from persisted storage.
+ * @returns Epoch milliseconds, or `0` when invalid.
+ */
+export function toMs(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'string') {
+    const ms = new Date(value).getTime()
+    return Number.isFinite(ms) ? ms : 0
+  }
+  return 0
+}

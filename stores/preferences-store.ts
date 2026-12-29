@@ -127,36 +127,37 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 export const usePreferencesStore = create<PreferencesStore>()(
   validatedPersist<PreferencesStore>(
     PreferencesStateSchema as z.ZodType<UserPreferences>,
-    (set) => ({
-      schemaVersion: 1,
-      ...DEFAULT_PREFERENCES,
+    (set) => {
+      const createToggle =
+        (
+          key:
+            | 'showTechnicalDetails'
+            | 'enableCelebrations'
+            | 'enableHaptics'
+            | 'soundFeedbackEnabled',
+        ) =>
+        () =>
+          set((state) => ({ [key]: !state[key] }))
 
-      setLanguage: (language) => {
-        set({ language })
-        analytics.track('language_changed', { language })
-      },
-      setFeedbackLevel: (level) => {
-        set({ feedbackLevel: level })
-        analytics.track('feedback_level_changed', { level })
-      },
-      toggleTechnicalDetails: () =>
-        set((state) => ({
-          showTechnicalDetails: !state.showTechnicalDetails,
-        })),
-      toggleCelebrations: () =>
-        set((state) => ({
-          enableCelebrations: !state.enableCelebrations,
-        })),
-      toggleHaptics: () =>
-        set((state) => ({
-          enableHaptics: !state.enableHaptics,
-        })),
-      toggleSoundFeedback: () =>
-        set((state) => ({
-          soundFeedbackEnabled: !state.soundFeedbackEnabled,
-        })),
-      resetToDefaults: () => set(DEFAULT_PREFERENCES),
-    }),
+      return {
+        schemaVersion: 1,
+        ...DEFAULT_PREFERENCES,
+
+        setLanguage: (language) => {
+          set({ language })
+          analytics.track('language_changed', { language })
+        },
+        setFeedbackLevel: (level) => {
+          set({ feedbackLevel: level })
+          analytics.track('feedback_level_changed', { level })
+        },
+        toggleTechnicalDetails: createToggle('showTechnicalDetails'),
+        toggleCelebrations: createToggle('enableCelebrations'),
+        toggleHaptics: createToggle('enableHaptics'),
+        toggleSoundFeedback: createToggle('soundFeedbackEnabled'),
+        resetToDefaults: () => set(DEFAULT_PREFERENCES),
+      }
+    },
     {
       name: 'violin-mentor-preferences',
       version: 1,

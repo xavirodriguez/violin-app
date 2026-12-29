@@ -8,7 +8,7 @@ import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
 import { PersistedPracticeSession } from '@/lib/domain/practice'
 import { History, ChevronDown, ChevronUp, Clock, Target, Calendar } from 'lucide-react'
-import { PracticeSummaryChart } from '../practice-summary-chart'
+import { PracticeSummaryChart, mapNoteResultsToAttempts } from '../practice-summary-chart'
 import { cn } from '@/lib/utils'
 
 export function PracticeHistoryList() {
@@ -100,14 +100,7 @@ function HistoryItem({
           <p className="text-muted-foreground mb-4 text-xs font-bold tracking-widest uppercase">
             {t.detailedAccuracy}
           </p>
-          <PracticeSummaryChart
-            noteAttempts={session.noteResults.map((nr) => ({
-              noteIndex: nr.noteIndex,
-              targetPitch: nr.targetPitch,
-              accuracy: nr.wasInTune ? 100 : Math.max(0, 100 - Math.abs(nr.averageCents)),
-              cents: nr.averageCents,
-            }))}
-          />
+          <PracticeSummaryChart noteAttempts={mapNoteResultsToAttempts(session.noteResults)} />
 
           <div className="text-muted-foreground mt-5 flex flex-wrap justify-between gap-2 font-mono text-[11px] tabular-nums">
             <span>

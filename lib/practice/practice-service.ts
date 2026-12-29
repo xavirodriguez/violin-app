@@ -1,11 +1,20 @@
 import { audioManager } from '../infrastructure/audio-manager'
 import { PitchDetector, PitchDetectionResult } from '../pitch-detector'
-import { usePracticeStore } from '@/stores/practice-store'
 import { useTunerStore } from '@/stores/tuner-store'
-import { MusicalNote, formatPitchName } from '../practice-core'
+import { MusicalNote, PracticeEvent, formatPitchName } from '../practice-core'
 import { Note as TargetNote } from '../domain/exercise'
 import { DetectedNote, PracticeState } from '../domain/practice'
 import { NoteTechnique } from '../technique-types'
+
+/**
+ * Minimal store access interface required by {@link PracticeService}.
+ * Injected by the store layer to avoid a circular dependency with `stores/practice-store`.
+ */
+export interface PracticeStorePort {
+  practiceState: PracticeState | undefined
+  requiredHoldTime: number
+  internalUpdate: (event: PracticeEvent) => void
+}
 
 /**
  * PracticeService
@@ -26,11 +35,17 @@ export class PracticeService {
   private cachedTargetPitch: string | null = null
   private cachedIndex: number = -1
   private cachedExerciseId: string = ''
+  private getStore: (() => PracticeStorePort) | null = null
 
   /**
    * Starts the audio processing loop.
+   *
+   * @param getStore - Accessor returning the current practice store state and update action.
    */
-  start() {
+  start(getStore?: () => PracticeStorePort) {
+    if (getStore) {
+      this.getStore = getStore
+    }
     this.stop()
     const context = audioManager.getContext()
     if (!context) {
@@ -75,7 +90,8 @@ export class PracticeService {
 
   private processDetectionResult(result: PitchDetectionResult) {
     const now = Date.now()
-    const store = usePracticeStore.getState()
+    const store = this.getStore?.()
+    if (!store) return
     const tuner = useTunerStore.getState()
     const shouldUpdateStore = now - this.lastUpdateTime > this.UPDATE_INTERVAL_MS
 
@@ -93,7 +109,8 @@ export class PracticeService {
   }
 
   private handlePitchDetected(result: PitchDetectionResult, now: number, shouldUpdateStore: boolean) {
-    const store = usePracticeStore.getState()
+    const store = this.getStore?.()
+    if (!store) return
     const practiceState = store.practiceState
     const note = MusicalNote.fromFrequency(result.pitchHz)
     const detected = {
@@ -135,7 +152,8 @@ export class PracticeService {
   }
 
   private handleCorrectNote(detected: DetectedNote, now: number, shouldUpdateStore: boolean) {
-    const store = usePracticeStore.getState()
+    const store = this.getStore?.()
+    if (!store) return
     this.consecutiveMisses = 0
     if (!this.holdStartTime) {
       this.holdStartTime = now

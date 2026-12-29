@@ -443,6 +443,28 @@ function handleUpdateLoopRegion(state: PracticeState, payload: Partial<LoopRegio
   }
 }
 
+function evaluateDrillTarget(
+  loopRegion: LoopRegion,
+  payload: NoteMatchedPayload,
+): { drillTarget: LoopRegion['drillTarget']; isLoopCompleted: boolean } {
+  const drillTarget = loopRegion.drillTarget
+  if (!drillTarget) {
+    return { drillTarget: undefined, isLoopCompleted: false }
+  }
+
+  const currentAttemptPrecision = payload?.isPerfect ? 1.0 : 0.8
+  const newStreak =
+    currentAttemptPrecision >= drillTarget.precisionGoal ? drillTarget.currentStreak + 1 : 0
+
+  return {
+    drillTarget: {
+      ...drillTarget,
+      currentStreak: newStreak,
+    },
+    isLoopCompleted: newStreak >= drillTarget.consecutiveRequired,
+  }
+}
+
 function handleLoopMatched(
   state: PracticeState,
   payload: NoteMatchedPayload,

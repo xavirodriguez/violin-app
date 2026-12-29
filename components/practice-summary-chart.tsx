@@ -6,11 +6,30 @@ import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 
-interface NoteAttempt {
+export interface NoteAttempt {
   noteIndex: number
   targetPitch: string
   accuracy: number
   cents: number
+}
+
+/**
+ * Maps session note results into chart-ready note attempt summaries.
+ */
+export function mapNoteResultsToAttempts(
+  noteResults: ReadonlyArray<{
+    noteIndex: number
+    targetPitch: string
+    wasInTune: boolean
+    averageCents: number
+  }>,
+): NoteAttempt[] {
+  return noteResults.map((nr) => ({
+    noteIndex: nr.noteIndex,
+    targetPitch: nr.targetPitch,
+    accuracy: nr.wasInTune ? 100 : Math.max(0, 100 - Math.abs(nr.averageCents)),
+    cents: nr.averageCents,
+  }))
 }
 
 interface PracticeSummaryChartProps {

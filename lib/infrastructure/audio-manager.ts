@@ -103,11 +103,7 @@ export class AudioManager {
    * @returns The active `AudioContext` or `undefined` if not initialized.
    */
   getContext(): AudioContext | undefined {
-    const activeContext = this.context
-    const isInitialized = !!activeContext
-    const contextToReturn = isInitialized ? activeContext : undefined
-
-    return contextToReturn
+    return this.context
   }
 
   /**
@@ -115,11 +111,7 @@ export class AudioManager {
    * @returns The active `MediaStream` or `undefined` if not initialized.
    */
   getStream(): MediaStream | undefined {
-    const activeStream = this.stream
-    const isInitialized = !!activeStream
-    const streamToReturn = isInitialized ? activeStream : undefined
-
-    return streamToReturn
+    return this.stream
   }
 
   /**
@@ -127,11 +119,7 @@ export class AudioManager {
    * @returns The active `AnalyserNode` or `undefined` if not initialized.
    */
   getAnalyser(): AnalyserNode | undefined {
-    const activeAnalyser = this.analyser
-    const isInitialized = !!activeAnalyser
-    const analyserToReturn = isInitialized ? activeAnalyser : undefined
-
-    return analyserToReturn
+    return this.analyser
   }
 
   /**

@@ -6,6 +6,7 @@ import { Achievement } from '@/lib/domain/practice'
 import { useSessionHistoryStore } from './session-history.store'
 import { AchievementCheckStats } from '@/lib/achievements/achievement-definitions'
 import { NoteTechnique } from '@/lib/technique-types'
+import { toMs } from '@/lib/persistence/persistence-core'
 import type {
   LegacyPersistedFacadeState,
   LegacySessionV2,
@@ -256,16 +257,6 @@ export const useAnalyticsStore = Object.assign(
         migrate: (persisted: unknown, version: number) => {
           if (!persisted || typeof persisted !== 'object') return persisted
           const persistedData = persisted as LegacyPersistedFacadeState
-
-          function toMs(value: unknown): number {
-            if (typeof value === 'number') return value
-            if (value instanceof Date) return value.getTime()
-            if (typeof value === 'string') {
-              const ms = new Date(value).getTime()
-              return Number.isFinite(ms) ? ms : 0
-            }
-            return 0
-          }
 
           if (version < 3) {
             if (Array.isArray(persistedData.sessions)) {

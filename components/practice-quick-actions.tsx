@@ -17,6 +17,33 @@ interface PracticeQuickActionsProps {
   isZen: boolean
 }
 
+function QuickActionButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
+          onClick={onClick}
+          aria-label={label}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="left">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function PracticeQuickActions({
   status,
   onRepeatNote,
@@ -67,35 +94,13 @@ export function PracticeQuickActions({
               isZen ? 'pointer-events-none translate-y-6 opacity-0' : 'translate-y-0 opacity-100',
             )}
           >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
-                  onClick={onRepeatNote}
-                  aria-label={copy.repeatNote}
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">{copy.repeatNote}</TooltipContent>
-            </Tooltip>
+            <QuickActionButton label={copy.repeatNote} onClick={onRepeatNote}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            </QuickActionButton>
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
-                  onClick={onContinue}
-                  aria-label={copy.skipNote}
-                >
-                  <SkipForward className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">{copy.skipNote}</TooltipContent>
-            </Tooltip>
+            <QuickActionButton label={copy.skipNote} onClick={onContinue}>
+              <SkipForward className="h-4 w-4" aria-hidden="true" />
+            </QuickActionButton>
 
             <Tooltip>
               <TooltipTrigger asChild>

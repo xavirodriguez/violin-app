@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Trophy, Star, RotateCcw, ArrowRight, TrendingUp, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { PracticeSummaryChart } from './practice-summary-chart'
+import { PracticeSummaryChart, mapNoteResultsToAttempts } from './practice-summary-chart'
 import { useAnalyticsStore } from '@/stores/analytics-store'
 import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
@@ -134,12 +134,7 @@ export function PracticeCompletion({
 
         <div className="mt-5">
           <PracticeSummaryChart
-            noteAttempts={sessionData.noteResults.map((nr) => ({
-              noteIndex: nr.noteIndex,
-              targetPitch: nr.targetPitch,
-              accuracy: nr.wasInTune ? 100 : Math.max(0, 100 - Math.abs(nr.averageCents)),
-              cents: nr.averageCents,
-            }))}
+            noteAttempts={mapNoteResultsToAttempts(sessionData.noteResults)}
           />
         </div>
 

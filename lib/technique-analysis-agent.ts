@@ -16,6 +16,7 @@ import {
   Ratio01,
   TimestampMs,
 } from './technique-types'
+import { calculateStdDev } from './math-utils'
 
 const DEFAULT_OPTIONS: Required<AnalysisOptions> = {
   settlingTimeMs: 150 as TimestampMs,
@@ -142,7 +143,7 @@ export class TechniqueAnalysisAgent {
 
   private computeStabilityMetrics(frames: PitchedFrame[]): PitchStability {
     const centsValues = frames.map((f) => f.cents)
-    const globalStd = this.calculateStdDev(centsValues) as Cents
+    const globalStd = calculateStdDev(centsValues) as Cents
     const averageCents = (centsValues.reduce((a, b) => a + b, 0) / centsValues.length) as Cents
     const settlingStd = this.calculateSettlingStd(frames) as Cents
     const { slope: drift } = this.performLinearRegression(frames)
@@ -165,7 +166,7 @@ export class TechniqueAnalysisAgent {
     )
     const cents =
       settlingFrames.length > 0 ? settlingFrames.map((f) => f.cents) : frames.map((f) => f.cents)
-    const stdDev = this.calculateStdDev(cents)
+    const stdDev = calculateStdDev(cents)
 
     return stdDev
   }
@@ -237,7 +238,7 @@ export class TechniqueAnalysisAgent {
     regularity: Ratio01
   } {
     const detrended = this.detrend(frames)
-    const stdDev = this.calculateStdDev(detrended)
+    const stdDev = calculateStdDev(detrended)
     const widthCents = (stdDev * 2.828) as Cents
 
     const analysis = this.executeVibratoAnalysis(detrended, frames)
@@ -267,7 +268,7 @@ export class TechniqueAnalysisAgent {
     if (frames.length < 20) return false
     const duration = frames[frames.length - 1].timestamp - frames[0].timestamp
     if (duration < 500) return false
-    const pitchStd = this.calculateStdDev(frames.map((f) => f.cents))
+    const pitchStd = calculateStdDev(frames.map((f) => f.cents))
 
     const isCandidate = pitchStd <= 40
     return isCandidate
@@ -385,7 +386,7 @@ export class TechniqueAnalysisAgent {
     const latePitched = pitchedFrames.filter((f) => endTime - f.timestamp <= 100)
     const stdDev =
       latePitched.length > 0
-        ? (this.calculateStdDev(latePitched.map((f) => f.cents)) as Cents)
+        ? (calculateStdDev(latePitched.map((f) => f.cents)) as Cents)
         : (0 as Cents)
 
     return stdDev
@@ -401,7 +402,7 @@ export class TechniqueAnalysisAgent {
   private computeResonanceMetrics(frames: PitchedFrame[]): ResonanceMetrics {
     const lowConfRatio = this.calculateLowConfRatio(frames)
     const rmsBeatingScore = this.calculateRmsBeatingScore(frames)
-    const pitchChaosScore = this.calculateStdDev(this.detrend(frames))
+    const pitchChaosScore = calculateStdDev(this.detrend(frames))
 
     const suspectedWolf = this.detectWolfTone({ lowConfRatio, rmsBeatingScore, pitchChaosScore })
 
@@ -642,15 +643,33 @@ export class TechniqueAnalysisAgent {
     return result
   }
 
-  private assembleSlowVibratoObservation(rateHz: number): Observation {
+  private buildObservation(
+    type: Observation['type'],
+    severity: Observation['severity'],
+    confidence: number,
+    message: string,
+    tip: string,
+    evidence: Observation['evidence'],
+  ): Observation {
     return {
-      type: 'vibrato',
-      severity: 1,
-      confidence: 0.8 as Ratio01,
-      message: 'Slow vibrato detected',
-      tip: 'Try to slightly increase the speed of your hand oscillation.',
-      evidence: { rate: rateHz },
+      type,
+      severity,
+      confidence: confidence as Ratio01,
+      message,
+      tip,
+      evidence,
     }
+  }
+
+  private assembleSlowVibratoObservation(rateHz: number): Observation {
+    return this.buildObservation(
+      'vibrato',
+      1,
+      0.8,
+      'Slow vibrato detected',
+      'Try to slightly increase the speed of your hand oscillation.',
+      { rate: rateHz },
+    )
   }
 
   private checkWideVibrato(widthCents: number): Observation[] {
@@ -666,14 +685,14 @@ export class TechniqueAnalysisAgent {
   }
 
   private assembleWideVibratoObservation(widthCents: number): Observation {
-    return {
-      type: 'vibrato',
-      severity: 1,
-      confidence: 0.8 as Ratio01,
-      message: 'Wide vibrato detected',
-      tip: 'Focus on a narrower, more controlled oscillation.',
-      evidence: { width: widthCents },
-    }
+    return this.buildObservation(
+      'vibrato',
+      1,
+      0.8,
+      'Wide vibrato detected',
+      'Focus on a narrower, more controlled oscillation.',
+      { width: widthCents },
+    )
   }
 
   private analyzeInconsistentVibrato(vibrato: VibratoMetrics): Observation[] {
@@ -700,14 +719,14 @@ export class TechniqueAnalysisAgent {
   }
 
   private assembleInconsistentVibratoObservation(reg: number): Observation {
-    return {
-      type: 'vibrato',
-      severity: 2,
-      confidence: 0.7 as Ratio01,
-      message: 'Inconsistent vibrato',
-      tip: 'Focus on a regular, relaxed movement of the wrist or arm.',
-      evidence: { regularity: reg },
-    }
+    return this.buildObservation(
+      'vibrato',
+      2,
+      0.7,
+      'Inconsistent vibrato',
+      'Focus on a regular, relaxed movement of the wrist or arm.',
+      { regularity: reg },
+    )
   }
 
   private generateAttackObservations(technique: NoteTechnique): Observation[] {
@@ -720,29 +739,31 @@ export class TechniqueAnalysisAgent {
 
   private analyzeSlowAttack(attackTimeMs: TimestampMs): Observation[] {
     if (attackTimeMs <= 200) return []
-    const observation: Observation = {
-      type: 'attack',
-      severity: 1,
-      confidence: 0.9 as Ratio01,
-      message: 'Slow note attack',
-      tip: 'Start the note with more clarity and deliberate bow contact.',
-      evidence: { attackTime: attackTimeMs },
-    }
-    return [observation]
+    return [
+      this.buildObservation(
+        'attack',
+        1,
+        0.9,
+        'Slow note attack',
+        'Start the note with more clarity and deliberate bow contact.',
+        { attackTime: attackTimeMs },
+      ),
+    ]
   }
 
   private analyzePitchScoop(pitchScoopCents: Cents): Observation[] {
     if (Math.abs(pitchScoopCents) <= 15) return []
     const message = pitchScoopCents < 0 ? 'Pitch scoops up' : 'Pitch drops down'
-    const observation: Observation = {
-      type: 'attack',
-      severity: 2,
-      confidence: 0.85 as Ratio01,
-      message,
-      tip: 'Ensure your finger is accurately placed before starting the bow.',
-      evidence: { scoop: pitchScoopCents },
-    }
-    return [observation]
+    return [
+      this.buildObservation(
+        'attack',
+        2,
+        0.85,
+        message,
+        'Ensure your finger is accurately placed before starting the bow.',
+        { scoop: pitchScoopCents },
+      ),
+    ]
   }
 
   private generateTransitionObservations(technique: NoteTechnique): Observation[] {
@@ -770,27 +791,28 @@ export class TechniqueAnalysisAgent {
     const gliss = transition.glissAmountCents
     const time = transition.transitionTimeMs
 
-    return {
-      type: 'transition',
-      severity: 2,
-      confidence: 0.8 as Ratio01,
-      message: 'Audible glissando',
-      tip: 'Move your hand more quickly between positions for a cleaner transition.',
-      evidence: { gliss, time },
-    }
+    return this.buildObservation(
+      'transition',
+      2,
+      0.8,
+      'Audible glissando',
+      'Move your hand more quickly between positions for a cleaner transition.',
+      { gliss, time },
+    )
   }
 
   private analyzeLandingError(landingErrorCents: Cents): Observation[] {
     if (landingErrorCents <= 20) return []
-    const observation: Observation = {
-      type: 'transition',
-      severity: 2,
-      confidence: 0.75 as Ratio01,
-      message: 'Landing error',
-      tip: 'Aim for the center of the new note immediately upon shifting.',
-      evidence: { error: landingErrorCents },
-    }
-    return [observation]
+    return [
+      this.buildObservation(
+        'transition',
+        2,
+        0.75,
+        'Landing error',
+        'Aim for the center of the new note immediately upon shifting.',
+        { error: landingErrorCents },
+      ),
+    ]
   }
 
   private generateResonanceObservations(technique: NoteTechnique): Observation[] {
@@ -809,14 +831,14 @@ export class TechniqueAnalysisAgent {
     const beating = resonance.rmsBeatingScore
     const chaos = resonance.pitchChaosScore
 
-    return {
-      type: 'resonance',
-      severity: 3,
-      confidence: 0.6 as Ratio01,
-      message: 'Tone instability (Wolf-like resonance)',
-      tip: 'Adjust your bow pressure, speed, or contact point to stabilize the tone.',
-      evidence: { beating, chaos },
-    }
+    return this.buildObservation(
+      'resonance',
+      3,
+      0.6,
+      'Tone instability (Wolf-like resonance)',
+      'Adjust your bow pressure, speed, or contact point to stabilize the tone.',
+      { beating, chaos },
+    )
   }
 
   private generateRhythmObservations(technique: NoteTechnique): Observation[] {
@@ -824,29 +846,16 @@ export class TechniqueAnalysisAgent {
     if (Math.abs(error) <= 60) return []
 
     const message = error > 0 ? 'Late note entry' : 'Early note entry'
-    const observation: Observation = {
-      type: 'rhythm',
-      severity: 2,
-      confidence: 0.95 as Ratio01,
-      message,
-      tip: 'Focus on the internal beat and prepare your fingers in advance.',
-      evidence: { error },
-    }
-    return [observation]
-  }
-
-  private calculateStdDev(values: number[]): number {
-    const size = values.length
-    if (size === 0) return 0
-
-    const sum = values.reduce((acc, v) => acc + v, 0)
-    const mean = sum / size
-    const deviations = values.map((v) => (v - mean) ** 2)
-    const varianceSum = deviations.reduce((acc, v) => acc + v, 0)
-    const averageVariance = varianceSum / size
-    const stdDev = Math.sqrt(averageVariance)
-
-    return stdDev
+    return [
+      this.buildObservation(
+        'rhythm',
+        2,
+        0.95,
+        message,
+        'Focus on the internal beat and prepare your fingers in advance.',
+        { error },
+      ),
+    ]
   }
 
   private performLinearRegression(frames: PitchedFrame[]): { slope: number; intercept: number } {
