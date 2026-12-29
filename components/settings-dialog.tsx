@@ -1,8 +1,3 @@
-/**
- * SettingsDialog
- * A dialog component for managing application-wide settings like audio input and sensitivity.
- */
-
 'use client'
 
 import { FC, useEffect, useState, useRef } from 'react'
@@ -45,27 +40,16 @@ import { Slider } from '@/components/ui/slider'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 
-/**
- * Props for the SettingsDialog component.
- */
 interface SettingsDialogProps {
-  /** Controls whether the dialog is visible. */
   isOpen: boolean
-  /** Callback function to close the dialog. */
   onClose: () => void
 }
 
-/**
- * Renders a settings modal that allows users to configure their audio environment.
- *
- * @param props - Component properties.
- * @returns A JSX element containing the dialog with device and sensitivity controls.
- */
 const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
   const { devices, deviceId, sensitivity, loadDevices, setDeviceId, setSensitivity } =
     useTunerStore()
   const { sessions } = useAnalyticsStore()
-  const { noiseFloor, lastCalibratedAt, calibrate, reset: _resetCalibration } = useCalibrationStore()
+  const { noiseFloor, lastCalibratedAt, calibrate } = useCalibrationStore()
 
   const {
     language,
@@ -98,18 +82,21 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
         }
         await loadDevices()
       } else if (isOpen) {
-        // Just refresh labels if already warmed up
         await loadDevices()
       }
     }
-    warmUpDevices()
+    void warmUpDevices()
   }, [isOpen, loadDevices, permissionState, tunerState.kind, initialize, reset])
+
+  const formattedLastCalibrated = lastCalibratedAt
+    ? `${t.settings.lastCalibrated}: ${new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(lastCalibratedAt))}`
+    : t.settings.neverCalibrated
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-card border-border sm:max-w-[500px]">
+      <DialogContent className="bg-card border-border max-h-[85vh] overflow-y-auto overscroll-contain sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-foreground">{t.settings.title}</DialogTitle>
+          <DialogTitle className="text-foreground text-balance">{t.settings.title}</DialogTitle>
           <DialogDescription className="text-muted-foreground">
             {t.settings.description}
           </DialogDescription>
@@ -118,44 +105,67 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
         <div className="grid gap-6 py-4">
           {/* Audio Settings */}
           <div className="space-y-4">
-            <h3 className="border-b pb-2 text-sm font-semibold">{t.settings.audioInput}</h3>
+            <h3 className="border-border border-b pb-2 text-sm font-semibold">
+              {t.settings.audioInput}
+            </h3>
 
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="mic-select" className="text-right">
                 {t.settings.microphone}
               </Label>
-              <Select onValueChange={setDeviceId} value={deviceId ?? ''}>
+              <Select
+                onValueChange={setDeviceId}
+                value={deviceId ?? ''}
+                disabled={devices.length === 0}
+              >
                 <SelectTrigger id="mic-select" className="col-span-3">
-                  <SelectValue placeholder={t.settings.selectDevice} />
+                  <SelectValue
+                    placeholder={
+                      devices.length === 0 ? t.settings.noDevices : t.settings.selectDevice
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  {devices.map((device) => (
-                    <SelectItem key={device.deviceId} value={device.deviceId}>
-                      {device.label || `${t.settings.microphone} ${devices.indexOf(device) + 1}`}
+                  {devices.length === 0 ? (
+                    <SelectItem value="none" disabled>
+                      {t.settings.noDevices}
                     </SelectItem>
-                  ))}
+                  ) : (
+                    devices.map((device, index) => (
+                      <SelectItem key={device.deviceId} value={device.deviceId}>
+                        {device.label || `${t.settings.microphone} ${index + 1}`}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>
 
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="sensitivity" className="text-right">
+              <Label id="sensitivity-label" className="text-right">
                 {t.settings.sensitivity}
               </Label>
-              <Slider
-                id="sensitivity"
-                value={[sensitivity]}
-                onValueChange={(value) => setSensitivity(value[0])}
-                max={100}
-                step={1}
-                className="col-span-3"
-              />
+              <div className="col-span-3 flex items-center gap-3">
+                <Slider
+                  aria-labelledby="sensitivity-label"
+                  value={[sensitivity]}
+                  onValueChange={(value) => setSensitivity(value[0])}
+                  max={100}
+                  step={1}
+                  className="flex-1"
+                />
+                <span className="text-muted-foreground w-9 text-right font-mono text-xs tabular-nums">
+                  {sensitivity}%
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Feedback Preferences */}
           <div className="space-y-4">
-            <h3 className="border-b pb-2 text-sm font-semibold">{t.settings.feedbackPrefs}</h3>
+            <h3 className="border-border border-b pb-2 text-sm font-semibold">
+              {t.settings.feedbackPrefs}
+            </h3>
 
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="language-select" className="text-right">
@@ -166,8 +176,8 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="en">English</SelectItem>
                   <SelectItem value="es">Español</SelectItem>
+                  <SelectItem value="en">English</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -184,15 +194,23 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="beginner">🌱 {t.onboarding.beginner}</SelectItem>
-                  <SelectItem value="intermediate">🎯 {t.onboarding.intermediate}</SelectItem>
-                  <SelectItem value="advanced">🏆 {t.onboarding.advanced}</SelectItem>
+                  <SelectItem value="beginner">
+                    <span aria-hidden="true">🌱</span> {t.onboarding.beginner}
+                  </SelectItem>
+                  <SelectItem value="intermediate">
+                    <span aria-hidden="true">🎯</span> {t.onboarding.intermediate}
+                  </SelectItem>
+                  <SelectItem value="advanced">
+                    <span aria-hidden="true">🏆</span> {t.onboarding.advanced}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="technical-details">{t.settings.techDetails}</Label>
+              <Label htmlFor="technical-details" className="cursor-pointer">
+                {t.settings.techDetails}
+              </Label>
               <Switch
                 id="technical-details"
                 checked={showTechnicalDetails}
@@ -201,7 +219,9 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="celebrations">{t.settings.celebrations}</Label>
+              <Label htmlFor="celebrations" className="cursor-pointer">
+                {t.settings.celebrations}
+              </Label>
               <Switch
                 id="celebrations"
                 checked={enableCelebrations}
@@ -210,7 +230,9 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
             </div>
 
             <div className="flex items-center justify-between">
-              <Label htmlFor="sound-feedback">{t.settings.confirmationSound}</Label>
+              <Label htmlFor="sound-feedback" className="cursor-pointer">
+                {t.settings.confirmationSound}
+              </Label>
               <Switch
                 id="sound-feedback"
                 checked={soundFeedbackEnabled}
@@ -220,59 +242,69 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Audio Calibration */}
-          <div className="space-y-4">
-            <h3 className="border-b pb-2 text-sm font-semibold">Environment Calibration</h3>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border">
+          <div className="space-y-3">
+            <h3 className="border-border border-b pb-2 text-sm font-semibold">
+              {t.settings.calibrationTitle}
+            </h3>
+            <div className="border-border bg-muted/30 flex items-center justify-between rounded-lg border p-3">
               <div className="space-y-0.5">
-                <div className="text-xs font-bold text-slate-800">Background Noise</div>
-                <div className="text-[10px] text-slate-500 uppercase">
-                  {lastCalibratedAt ? `Last: ${new Date(lastCalibratedAt).toLocaleDateString()}` : 'Never Calibrated'}
+                <div className="text-foreground text-xs font-semibold">
+                  {t.settings.backgroundNoise}
+                </div>
+                <div className="text-muted-foreground text-[11px]">
+                  {formattedLastCalibrated}
                 </div>
               </div>
               <div className="text-right">
-                 <div className="font-mono font-bold text-sm">{(noiseFloor * 1000).toFixed(2)} units</div>
-                 <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-[10px] disabled:opacity-50"
-                    disabled={isCalibrating}
-                    onClick={async () => {
-                      setIsCalibrated(true)
-                      try {
-                        await calibrate()
-                      } finally {
-                        setIsCalibrated(false)
-                      }
-                    }}
-                  >
-                   {isCalibrating ? 'Calibrating...' : 'Recalibrate'}
-                 </Button>
+                <div className="text-foreground font-mono text-sm font-bold tabular-nums">
+                  {(noiseFloor * 1000).toFixed(2)}&nbsp;{t.settings.units}
+                </div>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-xs disabled:opacity-50"
+                  disabled={isCalibrating}
+                  onClick={async () => {
+                    setIsCalibrated(true)
+                    try {
+                      await calibrate()
+                    } finally {
+                      setIsCalibrated(false)
+                    }
+                  }}
+                >
+                  {isCalibrating ? t.settings.calibrating : t.settings.recalibrate}
+                </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground px-1 italic">
-              Calibration helps the engine distinguish your violin from background noise.
-              Make sure your room is silent before clicking Recalibrate.
+            <p className="text-muted-foreground px-1 text-xs leading-relaxed">
+              {t.settings.calibrationHelp}
             </p>
           </div>
 
           {/* Data Export */}
-          <div className="space-y-4">
-            <h3 className="border-b pb-2 text-sm font-semibold">Data Management</h3>
+          <div className="space-y-3">
+            <h3 className="border-border border-b pb-2 text-sm font-semibold">
+              {t.settings.dataManagement}
+            </h3>
             <Button
               variant="outline"
               className="w-full gap-2"
               onClick={() => {
                 const csv = exportSessionsToCSV(sessions)
-                downloadCSV(csv, `violin-mentor-export-${new Date().toISOString().split('T')[0]}.csv`)
+                downloadCSV(
+                  csv,
+                  `violin-mentor-export-${new Date().toISOString().split('T')[0]}.csv`,
+                )
               }}
             >
-              Export Practice History (CSV)
+              {t.settings.exportHistory}
             </Button>
           </div>
 
           {/* Reset Data */}
-          <div className="space-y-4">
-            <h3 className="border-b pb-2 text-sm font-semibold text-red-500">
+          <div className="space-y-3">
+            <h3 className="border-border border-b pb-2 text-sm font-semibold text-red-400">
               {t.common.dangerZone}
             </h3>
             <AlertDialog>
@@ -293,7 +325,7 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
                       localStorage.clear()
                       window.location.reload()
                     }}
-                    className="bg-red-500 hover:bg-red-600"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
                     {t.common.reset}
                   </AlertDialogAction>

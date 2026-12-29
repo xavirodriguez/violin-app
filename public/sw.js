@@ -1,16 +1,11 @@
 /* global self, caches, fetch */
-const CACHE_NAME = 'violin-mentor-v1'
+const CACHE_NAME = 'violin-mentor-v2'
 const ASSETS_TO_CACHE = [
   '/',
   '/apple-icon.png',
   '/icon-dark-32x32.png',
   '/icon-light-32x32.png',
   '/icon.svg',
-  '/placeholder-logo.png',
-  '/placeholder-logo.svg',
-  '/placeholder-user.jpg',
-  '/placeholder.jpg',
-  '/placeholder.svg',
 ]
 
 self.addEventListener('install', (event) => {

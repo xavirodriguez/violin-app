@@ -1,9 +1,10 @@
 'use client'
 
-import React from 'react'
 import { RotateCcw, SkipForward, Play, Pause, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface PracticeQuickActionsProps {
@@ -25,8 +26,18 @@ export function PracticeQuickActions({
   onToggleZen,
   isZen,
 }: PracticeQuickActionsProps) {
+  const language = usePreferencesStore((s) => s.language)
+  const copy = useTranslation(language).practice
+  const isListening = status === 'listening'
+  const zenLabel = isZen ? copy.exitZenMode : copy.zenMode
+  const pauseLabel = isListening ? copy.pause : copy.resume
+
   return (
-    <div className="fixed right-8 bottom-8 z-50 flex flex-col gap-3">
+    <div
+      className="fixed right-[max(1.5rem,env(safe-area-inset-right))] bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-50 flex flex-col gap-3"
+      role="region"
+      aria-label={copy.zenMode}
+    >
       <TooltipProvider>
         <div className="flex flex-col gap-3">
           <Tooltip>
@@ -34,18 +45,26 @@ export function PracticeQuickActions({
               <Button
                 variant="outline"
                 size="icon"
-                className="bg-background/80 rounded-full shadow-lg"
+                className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
                 onClick={onToggleZen}
+                aria-label={zenLabel}
+                aria-pressed={isZen}
               >
-                {isZen ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                {isZen ? (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                )}
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="left">Zen Mode (Z)</TooltipContent>
+            <TooltipContent side="left">{zenLabel}</TooltipContent>
           </Tooltip>
+
           <div
+            inert={isZen || undefined}
             className={cn(
-              'flex flex-col gap-3 transition-all duration-300',
-              isZen ? 'pointer-events-none translate-y-10 opacity-0' : 'opacity-100',
+              'flex flex-col gap-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none',
+              isZen ? 'pointer-events-none translate-y-6 opacity-0' : 'translate-y-0 opacity-100',
             )}
           >
             <Tooltip>
@@ -53,27 +72,31 @@ export function PracticeQuickActions({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="bg-background/80 rounded-full shadow-lg"
+                  className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
                   onClick={onRepeatNote}
+                  aria-label={copy.repeatNote}
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="left">Repeat Note (R)</TooltipContent>
+              <TooltipContent side="left">{copy.repeatNote}</TooltipContent>
             </Tooltip>
+
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant="outline"
                   size="icon"
-                  className="bg-background/80 rounded-full shadow-lg"
+                  className="bg-background/90 rounded-full shadow-lg backdrop-blur-sm"
                   onClick={onContinue}
+                  aria-label={copy.skipNote}
                 >
-                  <SkipForward className="h-4 w-4" />
+                  <SkipForward className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="left">Skip Note (C)</TooltipContent>
+              <TooltipContent side="left">{copy.skipNote}</TooltipContent>
             </Tooltip>
+
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -81,17 +104,16 @@ export function PracticeQuickActions({
                   size="icon"
                   className="h-12 w-12 rounded-full shadow-lg"
                   onClick={onTogglePause}
+                  aria-label={pauseLabel}
                 >
-                  {status === 'listening' ? (
-                    <Pause className="h-6 w-6" />
+                  {isListening ? (
+                    <Pause className="h-5 w-5" aria-hidden="true" />
                   ) : (
-                    <Play className="h-6 w-6" />
+                    <Play className="h-5 w-5" aria-hidden="true" />
                   )}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="left">
-                {status === 'listening' ? 'Pause' : 'Resume'} (Space)
-              </TooltipContent>
+              <TooltipContent side="left">{pauseLabel}</TooltipContent>
             </Tooltip>
           </div>
         </div>

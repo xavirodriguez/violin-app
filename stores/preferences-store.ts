@@ -90,7 +90,7 @@ interface PreferencesStore extends UserPreferences {
  * @internal
  */
 const DEFAULT_PREFERENCES: UserPreferences = {
-  language: 'en',
+  language: 'es',
   feedbackLevel: 'beginner',
   showTechnicalDetails: false,
   enableCelebrations: true,

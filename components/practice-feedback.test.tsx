@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { PracticeFeedback } from './practice-feedback'
+import { usePreferencesStore } from '@/stores/preferences-store'
 import React from 'react'
 import { Observation, Ratio01 } from '@/lib/technique-types'
 
 describe('PracticeFeedback', () => {
   beforeEach(() => {
-    // Mock AudioContext for components that use it
+    usePreferencesStore.getState().setLanguage('en')
+    usePreferencesStore.getState().setFeedbackLevel('beginner')
+    if (usePreferencesStore.getState().showTechnicalDetails) {
+      usePreferencesStore.getState().toggleTechnicalDetails()
+    }
+
     class MockAudioContext {
       createOscillator = vi.fn().mockReturnValue({
         connect: vi.fn(),
@@ -36,7 +42,22 @@ describe('PracticeFeedback', () => {
         status="listening"
       />,
     )
-    expect(screen.getByText('Play A4')).toBeDefined()
+    expect(screen.getByText(/Play/)).toBeDefined()
+    expect(screen.getByText('A4')).toBeDefined()
+  })
+
+  it('renders localized Spanish prompt when language is "es"', () => {
+    usePreferencesStore.getState().setLanguage('es')
+    render(
+      <PracticeFeedback
+        targetNote="A4"
+        detectedPitchName={undefined}
+        centsOff={undefined}
+        status="listening"
+      />,
+    )
+    expect(screen.getByText(/Toca/)).toBeDefined()
+    expect(screen.getByText('A4')).toBeDefined()
   })
 
   it('renders "Perfect!" when in tune and correct note', () => {
@@ -79,6 +100,29 @@ describe('PracticeFeedback', () => {
     expect(screen.getByText('Wrong Note')).toBeDefined()
   })
 
+  it('hides technical cents details by default for beginners and shows them when toggled', () => {
+    const { rerender } = render(
+      <PracticeFeedback
+        targetNote="A4"
+        detectedPitchName="A4"
+        centsOff={12}
+        status="listening"
+      />,
+    )
+    expect(screen.queryByText('Deviation')).toBeNull()
+
+    usePreferencesStore.getState().toggleTechnicalDetails()
+    rerender(
+      <PracticeFeedback
+        targetNote="A4"
+        detectedPitchName="A4"
+        centsOff={12}
+        status="listening"
+      />,
+    )
+    expect(screen.getByText('Deviation')).toBeDefined()
+  })
+
   it('renders live feedback observations', () => {
     const liveObservations: Observation[] = [
       {
@@ -99,7 +143,6 @@ describe('PracticeFeedback', () => {
       />,
     )
     expect(screen.getByText('Live Feedback')).toBeDefined()
-    // The translator should have mapped 'Consistently sharp' to 'Pitch a bit sharp'
     expect(screen.getByText('Pitch a bit sharp')).toBeDefined()
     expect(screen.getByText(/Slide your finger/)).toBeDefined()
   })

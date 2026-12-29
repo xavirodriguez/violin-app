@@ -1,6 +1,8 @@
 'use client'
 
-import React from 'react'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
+import { Progress } from '@/components/ui/progress'
 
 interface SkillSectionProps {
   intonation: number
@@ -10,34 +12,30 @@ interface SkillSectionProps {
 
 export function SkillSection(props: SkillSectionProps) {
   const { intonation, rhythm, overall } = props
+  const language = usePreferencesStore((s) => s.language)
+  const t = useTranslation(language).analytics
 
   return (
-    <div className="bg-card border-border mb-6 rounded-lg border p-4">
-      <h2 className="mb-4 text-xl font-bold">Skill Levels</h2>
-      <SkillBar label="Intonation" value={intonation} />
-      <SkillBar label="Rhythm" value={rhythm} />
-      <SkillBar label="Overall" value={overall} />
-    </div>
+    <section className="bg-card border-border space-y-3 rounded-lg border p-5">
+      <h3 className="text-foreground text-lg font-bold text-balance">{t.skillsTitle}</h3>
+      <SkillBar label={t.intonation} value={intonation} />
+      <SkillBar label={t.rhythm} value={rhythm} />
+      <SkillBar label={t.overall} value={overall} />
+    </section>
   )
 }
 
 function SkillBar({ label, value }: { label: string; value: number }) {
-  const roundedValue = Math.round(value)
-  const barStyle = { width: `${value}%` }
-
-  const labelElement = <div className="text-muted-foreground w-24">{label}:</div>
-  const barWrapper = (
-    <div className="bg-muted h-4 flex-1 overflow-hidden rounded-full">
-      <div className="bg-primary h-full" style={barStyle} />
-    </div>
-  )
-  const percentElement = <div className="font-bold">{roundedValue}%</div>
+  const clamped = Math.max(0, Math.min(100, value))
+  const roundedValue = Math.round(clamped)
 
   return (
-    <div className="mb-2 flex items-center gap-4">
-      {labelElement}
-      {barWrapper}
-      {percentElement}
+    <div className="flex items-center gap-4">
+      <div className="text-muted-foreground w-24 shrink-0 text-sm">{label}</div>
+      <Progress value={clamped} aria-label={`${label}: ${roundedValue}%`} className="h-3 flex-1" />
+      <div className="text-foreground w-12 shrink-0 text-right font-mono text-sm font-bold tabular-nums">
+        {roundedValue}%
+      </div>
     </div>
   )
 }

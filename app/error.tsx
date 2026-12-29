@@ -32,22 +32,25 @@ export default function Error({
   const appError = toAppError(error)
 
   return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-6 p-4 text-center">
+    <div
+      role="alert"
+      className="flex min-h-[80vh] flex-col items-center justify-center gap-6 p-4 text-center"
+    >
       <div className="bg-destructive/10 text-destructive rounded-lg p-6">
-        <h2 className="text-2xl font-bold">Oops! Something went wrong.</h2>
+        <h1 className="text-2xl font-bold text-balance">Algo salió mal</h1>
       </div>
       <p className="text-muted-foreground max-w-md">
         {appError.message ||
-          'An unexpected error occurred while rendering this part of the application.'}
+          'Ocurrió un error inesperado al mostrar esta sección. Prueba a reintentar o recargar la página.'}
       </p>
       <p className="text-muted-foreground/80 text-sm">
-        Error Code: <code className="font-mono">{appError.code}</code>
+        Código: <code className="font-mono tabular-nums">{appError.code}</code>
         <br />
-        Error ID: <code className="font-mono">{appError.id}</code>
+        ID: <code className="font-mono tabular-nums">{appError.id}</code>
       </p>
 
       <Button onClick={() => reset()} size="lg">
-        Try Again
+        Reintentar
       </Button>
     </div>
   )

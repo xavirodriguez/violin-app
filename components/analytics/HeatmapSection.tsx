@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 import { PracticeSummaryChart } from '../practice-summary-chart'
 
 interface HeatmapSectionProps {
@@ -14,17 +15,15 @@ interface HeatmapSectionProps {
 
 export function HeatmapSection(props: HeatmapSectionProps) {
   const { data } = props
-  const hasData = data && data.length > 0
+  const language = usePreferencesStore((s) => s.language)
+  const t = useTranslation(language).analytics
 
-  if (!hasData) {
-    const emptyState = <></>
-    return emptyState
-  }
+  if (!data || data.length === 0) return null
 
   return (
-    <div className="bg-card border-border mb-6 rounded-lg border p-6">
-      <h2 className="mb-4 text-xl font-bold">Last Session Intonation Heatmap</h2>
+    <section className="bg-card border-border rounded-lg border p-5">
+      <h3 className="text-foreground mb-4 text-lg font-bold text-balance">{t.lastHeatmap}</h3>
       <PracticeSummaryChart noteAttempts={data} />
-    </div>
+    </section>
   )
 }

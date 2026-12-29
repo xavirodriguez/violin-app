@@ -1,45 +1,63 @@
 'use client'
 
-import React from 'react'
 import { useCurriculumStore } from '@/stores/curriculum-store'
-import { Lesson, CurriculumUnit } from '@/lib/domain/curriculum'
 import { usePracticeStore } from '@/stores/practice-store'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
+import { Lesson, CurriculumUnit } from '@/lib/domain/curriculum'
 import { allExercises } from '@/lib/exercises'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { ChevronRight, Target, CheckCircle } from 'lucide-react'
+import { ChevronRight, Target, CheckCircle, Lock } from 'lucide-react'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
-export function CurriculumMap() {
+interface CurriculumMapProps {
+  onStartExercise?: () => void
+}
+
+/**
+ * Interactive learning roadmap that loads the chosen lesson directly into Practice Studio
+ * and navigates back to the Practice tab.
+ */
+export function CurriculumMap({ onStartExercise }: CurriculumMapProps) {
   const { units } = useCurriculumStore()
   const loadExercise = usePracticeStore((s) => s.loadExercise)
+  const language = usePreferencesStore((s) => s.language)
+  const t = useTranslation(language).analytics
 
   const handleStartLesson = (lesson: Lesson) => {
     const exercise = allExercises.find((ex) => ex.id === lesson.exerciseId)
     if (exercise) {
       loadExercise(exercise)
+      toast.success(`${t.openInPractice}: ${exercise.name}`)
+      onStartExercise?.()
     } else {
-      console.error('Exercise not found:', lesson.exerciseId)
+      toast.error(lesson.title)
     }
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-12 py-8">
-      <div className="space-y-2 text-center">
-        <h1 className="text-4xl font-bold tracking-tight">Your Learning Roadmap</h1>
-        <p className="text-muted-foreground text-lg">
-          Master technical milestones through structured progression.
-        </p>
+    <div className="mx-auto max-w-5xl space-y-10 py-2">
+      <div className="space-y-1.5 text-center">
+        <h3 className="text-foreground text-2xl font-bold tracking-tight text-balance">
+          {t.roadmapTitle}
+        </h3>
+        <p className="text-muted-foreground text-sm sm:text-base">{t.roadmapSubtitle}</p>
       </div>
 
-      <div className="relative space-y-16 px-4">
-        {/* Connecting line for the roadmap */}
-        <div className="bg-border absolute bottom-0 left-8 top-0 w-1 md:left-1/2 md:-ml-0.5" />
+      <div className="relative space-y-12 px-2 sm:px-4">
+        <div
+          className="bg-border absolute top-0 bottom-0 left-7 w-0.5 md:left-1/2 md:-ml-px"
+          aria-hidden="true"
+        />
 
         {units.map((unit, idx) => (
           <UnitSection
             key={unit.id}
             unit={unit}
             index={idx}
+            labels={t}
             onStartLesson={handleStartLesson}
           />
         ))}
@@ -51,78 +69,127 @@ export function CurriculumMap() {
 function UnitSection({
   unit,
   index,
-  onStartLesson
+  labels,
+  onStartLesson,
 }: {
-  unit: CurriculumUnit;
-  index: number;
+  unit: CurriculumUnit
+  index: number
+  labels: ReturnType<typeof useTranslation>['analytics']
   onStartLesson: (l: Lesson) => void
 }) {
-  const completedCount = unit.lessons.filter(l => l.isCompleted).length
-  const progress = (completedCount / unit.lessons.length) * 100
+  const completedCount = unit.lessons.filter((l) => l.isCompleted).length
+  const progress = unit.lessons.length > 0 ? (completedCount / unit.lessons.length) * 100 : 0
   const isEven = index % 2 === 0
 
   return (
-    <section className={`relative flex flex-col items-center md:flex-row ${isEven ? 'md:flex-row-reverse' : ''}`}>
-      <div className="z-10 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg md:absolute md:left-1/2 md:-ml-6">
-        {unit.isCompleted ? <CheckCircle className="h-6 w-6" /> : <span className="font-bold">{index + 1}</span>}
+    <section
+      className={cn(
+        'relative flex flex-col items-start md:flex-row md:items-center',
+        isEven && 'md:flex-row-reverse',
+      )}
+    >
+      <div className="bg-primary text-primary-foreground z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-md md:absolute md:left-1/2 md:-ml-5">
+        {unit.isCompleted ? (
+          <CheckCircle className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <span className="font-mono text-sm font-bold tabular-nums">{index + 1}</span>
+        )}
       </div>
 
-      <div className={`mt-4 w-full md:mt-0 md:w-[45%] ${isEven ? 'md:pl-12' : 'md:pr-12'}`}>
-        <div className="space-y-4 rounded-xl border bg-card p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <Badge variant="outline" className="text-amber-500 border-amber-500/30">
-              Level {unit.level}
+      <div
+        className={cn(
+          'mt-3 w-full pl-14 md:mt-0 md:w-[46%] md:pl-0',
+          isEven ? 'md:pl-10' : 'md:pr-10',
+        )}
+      >
+        <div className="border-border bg-card space-y-4 rounded-xl border p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant="outline" className="border-amber-500/30 text-amber-400">
+              {labels.level} {unit.level}
             </Badge>
-            <span className="text-sm font-medium text-muted-foreground">
-              {completedCount}/{unit.lessons.length} Lessons
+            <span className="text-muted-foreground text-xs font-medium tabular-nums">
+              {completedCount}/{unit.lessons.length} {labels.lessons}
             </span>
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-2xl font-bold">{unit.title}</h2>
+            <h4 className="text-foreground text-lg font-bold text-balance">{unit.title}</h4>
             <p className="text-muted-foreground text-sm leading-relaxed">{unit.description}</p>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Mastery</span>
+          <div className="space-y-1.5">
+            <div className="text-muted-foreground flex justify-between text-xs font-semibold tracking-wider uppercase tabular-nums">
+              <span>{labels.mastery}</span>
               <span>{Math.round(progress)}%</span>
             </div>
-            <Progress value={progress} className="h-2" />
+            <Progress
+              value={progress}
+              aria-label={`${unit.title}: ${Math.round(progress)}%`}
+              className="h-2"
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 pt-2">
+          <div className="grid grid-cols-1 gap-2.5 pt-1">
             {unit.lessons.map((lesson) => (
               <button
                 key={lesson.id}
-                onClick={() => lesson.isUnlocked && onStartLesson(lesson)}
-                className={`flex items-center justify-between rounded-lg border p-3 text-left transition-all ${
+                type="button"
+                disabled={!lesson.isUnlocked}
+                onClick={() => onStartLesson(lesson)}
+                aria-label={
+                  lesson.isUnlocked ? `${lesson.title} — ${labels.openInPractice}` : `${lesson.title} — ${labels.locked}`
+                }
+                className={cn(
+                  'focus-visible:ring-ring flex w-full items-center justify-between rounded-lg border p-3 text-left transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
                   lesson.isUnlocked
-                    ? 'hover:bg-accent border-border cursor-pointer'
-                    : 'opacity-50 grayscale cursor-not-allowed border-dashed'
-                } ${lesson.isCompleted ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}
+                    ? 'hover:bg-accent border-border bg-background cursor-pointer'
+                    : 'border-border/60 bg-muted/20 cursor-not-allowed border-dashed opacity-60',
+                  lesson.isCompleted && 'border-green-500/30 bg-green-500/10',
+                )}
               >
-                <div className="flex items-center gap-3">
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center ${lesson.isCompleted ? 'bg-green-500/20 text-green-600' : 'bg-muted text-muted-foreground'}`}>
-                    {lesson.isCompleted ? <CheckCircle className="h-4 w-4" /> : <Target className="h-4 w-4" />}
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className={cn(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                      lesson.isCompleted
+                        ? 'bg-green-500/20 text-green-400'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {lesson.isCompleted ? (
+                      <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                    ) : lesson.isUnlocked ? (
+                      <Target className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </div>
-                  <div>
-                    <div className="text-sm font-bold">{lesson.title}</div>
-                    <div className="text-xs text-muted-foreground line-clamp-1">{lesson.description}</div>
+                  <div className="min-w-0">
+                    <div className="text-foreground truncate text-sm font-bold">{lesson.title}</div>
+                    <div className="text-muted-foreground line-clamp-1 text-xs">
+                      {lesson.description}
+                    </div>
                   </div>
                 </div>
-                {lesson.isUnlocked && !lesson.isCompleted && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+                {lesson.isUnlocked && (
+                  <ChevronRight
+                    className="text-muted-foreground ml-2 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             ))}
           </div>
 
           {unit.learningObjectives.length > 0 && (
-            <div className="border-t pt-4">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">Learning Objectives</h4>
+            <div className="border-border border-t pt-3">
+              <p className="text-muted-foreground mb-2 text-[11px] font-bold tracking-widest uppercase">
+                {labels.learningObjectives}
+              </p>
               <ul className="grid grid-cols-1 gap-1">
-                {unit.learningObjectives.map(obj => (
-                  <li key={obj.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <div className="h-1 w-1 rounded-full bg-amber-500" />
+                {unit.learningObjectives.map((obj) => (
+                  <li key={obj.id} className="text-muted-foreground flex items-center gap-2 text-xs">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
                     {obj.label}
                   </li>
                 ))}

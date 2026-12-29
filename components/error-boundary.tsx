@@ -87,10 +87,21 @@ export class ErrorBoundary extends React.Component<Props, State> {
     }
 
     return (
-      <div className="error-fallback">
-        <h3>Something went wrong</h3>
-        <p>{error?.message}</p>
-        <button onClick={handleRetry}>Retry</button>
+      <div
+        role="alert"
+        className="border-destructive/30 bg-destructive/10 flex flex-col items-center gap-3 rounded-lg border p-6 text-center"
+      >
+        <p className="text-destructive text-base font-semibold">No se pudo mostrar este bloque</p>
+        <p className="text-muted-foreground text-sm">
+          {error?.message || 'Ocurrió un error inesperado. Pulsa reintentar para volver a cargarlo.'}
+        </p>
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          Reintentar
+        </button>
       </div>
     )
   }

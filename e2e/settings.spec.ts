@@ -1,17 +1,13 @@
 import { test, expect } from '@playwright/test'
 
 test('Settings Dialog Test', async ({ page }) => {
-  await page.goto('http://localhost:3000')
+  await page.goto('/')
 
-  // Click the settings button
-  await page.getByLabel('Audio Settings').click()
+  // Click the settings button using the localized accessible label (default: es)
+  await page.getByRole('button', { name: /Configuración|Settings/i }).click()
 
-  // Wait for the dialog to appear
-  await page.waitForSelector('text=Audio Settings')
-
-  // Check that the dialog is visible
-  expect(await page.isVisible('text=Audio Settings')).toBe(true)
-
-  // Take a screenshot
-  await page.screenshot({ path: 'settings_dialog.png' })
+  // Wait for the dialog to appear and verify its heading
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: /Configuración|Settings/i })).toBeVisible()
 })

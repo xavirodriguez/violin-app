@@ -1,11 +1,10 @@
 'use client'
 
-import { CheckCircle2, AlertTriangle, Info, HelpCircle } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Info } from 'lucide-react'
 import { Observation } from '@/lib/technique-types'
 import { translateObservation } from '@/lib/curriculum/observation-translator'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Badge } from '@/components/ui/badge'
-import { Zap } from 'lucide-react'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Props for the {@link PracticeFeedback} component.
@@ -13,28 +12,20 @@ import { Zap } from 'lucide-react'
  * @public
  */
 export interface PracticeFeedbackProps {
-  /** The scientific pitch name of the target note (e.g., "A4"). */
   targetNote: string
-  /** The scientific pitch name detected by the audio engine. */
   detectedPitchName: string | undefined
-  /** Pitch deviation in cents from the target note's ideal frequency. */
   centsOff: number | undefined
-  /** Current status of the practice state machine. */
   status: string
-  /** Maximum allowed deviation in cents to be considered "in tune". */
   centsTolerance?: number
-  /** List of real-time technical observations. */
   liveObservations?: Observation[]
-  /** Duration the current note has been held correctly in tune (ms). */
   holdDuration?: number
-  /** Required hold time for a note to be considered successfully matched (ms). */
   requiredHoldTime?: number
-  /** Current count of consecutive notes played with high accuracy. */
   perfectNoteStreak?: number
 }
 
 /**
- * Component that provides real-time pedagogical feedback during a practice session.
+ * Real-time pedagogical feedback with fixed minimum height (zero CLS)
+ * and full respect for `showTechnicalDetails`, `feedbackLevel`, and `language`.
  */
 export function PracticeFeedback(props: PracticeFeedbackProps) {
   const {
@@ -49,80 +40,80 @@ export function PracticeFeedback(props: PracticeFeedbackProps) {
     requiredHoldTime,
   } = props
 
+  const language = usePreferencesStore((s) => s.language)
+  const showTechnicalDetails = usePreferencesStore((s) => s.showTechnicalDetails)
+  const feedbackLevel = usePreferencesStore((s) => s.feedbackLevel)
+  const copy = useTranslation(language).practice
+
   const isInTune = centsOff !== undefined && Math.abs(centsOff) < centsTolerance
   const isPlaying = !!(detectedPitchName && detectedPitchName !== '')
   const isCorrectNote = detectedPitchName === targetNote
+  const shouldShowTechnical = showTechnicalDetails || feedbackLevel === 'advanced'
 
   return (
-    <div className="space-y-8">
-      <FeedbackStatus
-        targetNote={targetNote}
-        detectedPitchName={detectedPitchName}
-        centsOff={centsOff}
-        status={status}
-        isPlaying={isPlaying}
-        isCorrectNote={isCorrectNote}
-        isInTune={isInTune}
-        perfectNoteStreak={perfectNoteStreak}
-        holdDuration={holdDuration}
-        requiredHoldTime={requiredHoldTime}
-      />
+    <div className="space-y-4" aria-live="polite">
+      <div className="flex min-h-[180px] flex-col items-center justify-center">
+        {!isPlaying ? (
+          <WaitingState status={status} targetNote={targetNote} copy={copy} />
+        ) : (
+          <ActiveFeedback
+            targetNote={targetNote}
+            detectedPitchName={detectedPitchName}
+            centsOff={centsOff}
+            isCorrectNote={isCorrectNote}
+            isInTune={isInTune}
+            perfectNoteStreak={perfectNoteStreak}
+            holdDuration={holdDuration}
+            requiredHoldTime={requiredHoldTime}
+            copy={copy}
+          />
+        )}
+      </div>
 
-      <TechnicalDetails isPlaying={isPlaying} centsOff={centsOff} centsTolerance={centsTolerance} />
+      {shouldShowTechnical && (
+        <TechnicalDetails
+          isPlaying={isPlaying}
+          centsOff={centsOff}
+          centsTolerance={centsTolerance}
+          copy={copy}
+        />
+      )}
 
-      <LiveObservationsList observations={liveObservations} />
+      <LiveObservationsList observations={liveObservations} copy={copy} />
     </div>
   )
 }
 
-function FeedbackStatus(props: {
-  targetNote: string
-  detectedPitchName: string | undefined
-  centsOff: number | undefined
-  status: string
-  isPlaying: boolean
-  isCorrectNote: boolean
-  isInTune: boolean
-  perfectNoteStreak?: number
-  holdDuration?: number
-  requiredHoldTime?: number
-}) {
-  const {
-    targetNote,
-    detectedPitchName,
-    centsOff,
-    status,
-    isPlaying,
-    isCorrectNote,
-    isInTune,
-    perfectNoteStreak,
-    holdDuration,
-    requiredHoldTime,
-  } = props
+type PracticeCopy = ReturnType<typeof useTranslation>['practice']
 
-  if (!isPlaying) {
-    return <WaitingState status={status} targetNote={targetNote} />
+function WaitingState({
+  status,
+  targetNote,
+  copy,
+}: {
+  status: string
+  targetNote: string
+  copy: PracticeCopy
+}) {
+  if (status === 'listening' || status === 'validating' || status === 'correct') {
+    return (
+      <div className="text-center">
+        <div className="mb-3 text-5xl" aria-hidden="true">
+          🎻
+        </div>
+        <div className="text-muted-foreground text-2xl font-medium">
+          {copy.playTarget} <span className="text-foreground font-mono font-bold">{targetNote}</span>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <ActiveFeedback
-      targetNote={targetNote}
-      detectedPitchName={detectedPitchName}
-      centsOff={centsOff}
-      isCorrectNote={isCorrectNote}
-      isInTune={isInTune}
-      perfectNoteStreak={perfectNoteStreak}
-      holdDuration={holdDuration}
-      requiredHoldTime={requiredHoldTime}
-    />
+    <div className="space-y-1.5 text-center">
+      <div className="text-foreground font-mono text-5xl font-bold tabular-nums">{targetNote}</div>
+      <div className="text-muted-foreground text-sm">{copy.firstNoteHint}</div>
+    </div>
   )
-}
-
-function WaitingState({ status, targetNote }: { status: string; targetNote: string }) {
-  if (status === 'listening') {
-    return <WaitingPrompt targetNote={targetNote} />
-  }
-  return <div className="flex min-h-[200px] items-center justify-center" />
 }
 
 function ActiveFeedback(props: {
@@ -134,6 +125,7 @@ function ActiveFeedback(props: {
   perfectNoteStreak?: number
   holdDuration?: number
   requiredHoldTime?: number
+  copy: PracticeCopy
 }) {
   const {
     targetNote,
@@ -141,108 +133,91 @@ function ActiveFeedback(props: {
     centsOff,
     isCorrectNote,
     isInTune,
-    perfectNoteStreak,
     holdDuration = 0,
     requiredHoldTime = 300,
+    copy,
   } = props
 
-  // If the note names don't match, we definitely shouldn't show "Almost!" or "Perfect!"
   if (!isCorrectNote) {
-    return <WrongNoteFeedback detectedNote={detectedPitchName!} targetNote={targetNote} />
+    return (
+      <WrongNoteFeedback
+        detectedNote={detectedPitchName!}
+        targetNote={targetNote}
+        copy={copy}
+      />
+    )
   }
 
   if (isInTune && isCorrectNote) {
     const holdProgress = Math.min(100, (holdDuration / requiredHoldTime) * 100)
-    return <PerfectFeedback streak={perfectNoteStreak} holdProgress={holdProgress} />
+    return <PerfectFeedback holdProgress={holdProgress} copy={copy} />
   }
 
-  return <AdjustmentFeedback centsOff={centsOff!} />
-}
-
-function WaitingPrompt({ targetNote }: { targetNote: string }) {
-  return (
-    <div className="flex min-h-[200px] items-center justify-center">
-      <div className="text-center">
-        <div className="mb-4 text-6xl">🎻</div>
-        <div className="text-muted-foreground text-2xl font-medium">Play {targetNote}</div>
-      </div>
-    </div>
-  )
+  return <AdjustmentFeedback centsOff={centsOff!} copy={copy} />
 }
 
 function PerfectFeedback({
-  streak = 0,
   holdProgress = 0,
+  copy,
 }: {
-  streak?: number
   holdProgress?: number
+  copy: PracticeCopy
 }) {
   return (
-    <div className="flex min-h-[200px] flex-col items-center justify-center">
-      <div className="relative text-center">
-        <CheckCircle2 className="mx-auto mb-4 h-32 w-32 text-green-500" />
-        {holdProgress > 0 && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <svg className="h-40 w-40 -rotate-90">
-              <circle
-                cx="80"
-                cy="80"
-                r="70"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="8"
-                className="text-green-500/20"
-              />
-              <circle
-                cx="80"
-                cy="80"
-                r="70"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="8"
-                strokeDasharray={440}
-                strokeDashoffset={440 - (440 * holdProgress) / 100}
-                className="text-green-500 transition-all duration-200"
-              />
-            </svg>
-          </div>
-        )}
-        <div className="text-4xl font-bold text-green-500">Perfect!</div>
-      </div>
-
-      {streak >= 3 && (
-        <div className="mt-4 animate-bounce text-center">
-          <Badge className="hover:bg-amber-600 bg-amber-500 gap-1.5 px-3 py-1">
-            <Zap className="h-3 w-3 fill-white" />
-            Adaptive Difficulty Active
-          </Badge>
-          <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-tighter">
-            Leveling Up!
-          </p>
+    <div className="relative text-center">
+      <CheckCircle2
+        className="mx-auto mb-3 h-20 w-20 text-[var(--pitch-perfect)]"
+        aria-hidden="true"
+      />
+      {holdProgress > 0 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <svg className="h-28 w-28 -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+            <circle
+              cx="80"
+              cy="80"
+              r="70"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="8"
+              className="text-green-500/20"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="70"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="8"
+              strokeDasharray={440}
+              strokeDashoffset={440 - (440 * holdProgress) / 100}
+              className="text-[var(--pitch-perfect)] transition-[stroke-dashoffset] duration-150 motion-reduce:transition-none"
+            />
+          </svg>
         </div>
       )}
+      <div className="text-3xl font-bold text-[var(--pitch-perfect)] text-balance">
+        {copy.perfect}
+      </div>
     </div>
   )
 }
 
-function AdjustmentFeedback({ centsOff }: { centsOff: number }) {
+function AdjustmentFeedback({ centsOff, copy }: { centsOff: number; copy: PracticeCopy }) {
   const isAlmost = Math.abs(centsOff) < 15
-  const color = isAlmost ? '#F59E0B' : '#EF4444'
-  const directionIcon = centsOff > 0 ? '↑' : '↓'
-  const statusText = isAlmost ? 'Almost!' : 'Adjust'
-  const tipText = centsOff > 0 ? 'Move finger down' : 'Move finger up'
+  const colorVar = isAlmost ? 'var(--pitch-close-flat)' : 'var(--pitch-very-flat)'
+  const directionIcon = centsOff > 0 ? '↓' : '↑'
+  const statusText = isAlmost ? copy.almost : copy.adjust
+  const tipText = centsOff > 0 ? copy.moveDown : copy.moveUp
 
   return (
-    <div className="flex min-h-[200px] items-center justify-center">
-      <div className="text-center">
-        <div className="mb-4 text-8xl font-bold" style={{ color }}>
-          {directionIcon}
-        </div>
-        <div className="text-3xl font-semibold" style={{ color }}>
-          {statusText}
-        </div>
-        <div className="text-muted-foreground mt-2 text-xl">{tipText}</div>
+    <div className="text-center">
+      <div className="mb-2 text-7xl font-bold" style={{ color: colorVar }} aria-hidden="true">
+        {directionIcon}
       </div>
+      <div className="text-3xl font-semibold text-balance" style={{ color: colorVar }}>
+        {statusText}
+      </div>
+      <div className="text-muted-foreground mt-1.5 text-lg">{tipText}</div>
     </div>
   )
 }
@@ -250,21 +225,26 @@ function AdjustmentFeedback({ centsOff }: { centsOff: number }) {
 function WrongNoteFeedback({
   detectedNote,
   targetNote,
+  copy,
 }: {
   detectedNote: string
   targetNote: string
+  copy: PracticeCopy
 }) {
   return (
-    <div className="flex min-h-[200px] items-center justify-center">
-      <div className="text-center">
-        <AlertTriangle className="mx-auto mb-4 h-24 w-24 text-yellow-500" />
-        <div className="mb-2 text-3xl font-bold text-yellow-500">Wrong Note</div>
-        <div className="text-muted-foreground text-xl">
-          Playing: <span className="font-mono">{detectedNote}</span>
-        </div>
-        <div className="text-muted-foreground text-xl">
-          Need: <span className="font-mono">{targetNote}</span>
-        </div>
+    <div className="text-center">
+      <AlertTriangle
+        className="mx-auto mb-3 h-20 w-20 text-[var(--pitch-close-flat)]"
+        aria-hidden="true"
+      />
+      <div className="mb-2 text-2xl font-bold text-[var(--pitch-close-flat)] text-balance">
+        {copy.wrongNote}
+      </div>
+      <div className="text-muted-foreground text-base">
+        {copy.playing}: <span className="text-foreground font-mono font-semibold">{detectedNote}</span>
+      </div>
+      <div className="text-muted-foreground text-base">
+        {copy.needed}: <span className="text-foreground font-mono font-semibold">{targetNote}</span>
       </div>
     </div>
   )
@@ -274,19 +254,18 @@ function TechnicalDetails(props: {
   isPlaying: boolean
   centsOff: number | undefined
   centsTolerance: number
+  copy: PracticeCopy
 }) {
-  const { isPlaying, centsOff, centsTolerance } = props
-  const shouldShow = isPlaying && centsOff !== undefined
-
-  if (!shouldShow) return <></>
+  const { isPlaying, centsOff, centsTolerance, copy } = props
+  if (!isPlaying || centsOff === undefined) return null
 
   return (
-    <div className="bg-muted/30 mx-auto flex max-w-xs justify-center gap-8 rounded-lg border px-4 py-2 text-sm">
+    <div className="bg-muted/30 border-border mx-auto flex max-w-xs justify-center gap-8 rounded-lg border px-4 py-2 text-sm">
       <MetricDisplay
-        label="Deviation"
+        label={copy.deviation}
         value={`${centsOff > 0 ? '+' : ''}${centsOff.toFixed(1)}¢`}
       />
-      <MetricDisplay label="Tolerance" value={`±${centsTolerance}¢`} />
+      <MetricDisplay label={copy.tolerance} value={`±${centsTolerance}¢`} />
     </div>
   )
 }
@@ -294,21 +273,26 @@ function TechnicalDetails(props: {
 function MetricDisplay({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-muted-foreground">{label}</div>
-      <div className="font-mono text-lg">{value}</div>
+      <div className="text-muted-foreground text-xs">{label}</div>
+      <div className="text-foreground font-mono text-base font-semibold tabular-nums">{value}</div>
     </div>
   )
 }
 
-function LiveObservationsList({ observations }: { observations: Observation[] }) {
-  const hasObservations = observations.length > 0
-  if (!hasObservations) return <></>
+function LiveObservationsList({
+  observations,
+  copy,
+}: {
+  observations: Observation[]
+  copy: PracticeCopy
+}) {
+  if (observations.length === 0) return null
 
   return (
     <div className="space-y-3">
       <div className="text-muted-foreground flex items-center gap-2 text-sm font-semibold">
-        <Info className="h-4 w-4" />
-        <span>Live Feedback</span>
+        <Info className="h-4 w-4" aria-hidden="true" />
+        <span>{copy.liveFeedback}</span>
       </div>
       {observations.slice(0, 2).map((obs, idx) => (
         <ObservationItem key={idx} observation={obs} />
@@ -318,39 +302,16 @@ function LiveObservationsList({ observations }: { observations: Observation[] })
 }
 
 function ObservationItem({ observation }: { observation: Observation }) {
-  const translated = translateObservation(observation)
-  const { severity, friendlyTitle, friendlyDescription, remedyTip, visualAidUrl } = translated
+  const { severity, friendlyTitle, remedyTip } = translateObservation(observation)
   const styles = getObservationStyles(severity)
 
   return (
-    <div className={`rounded-lg border p-3 transition-all duration-300 ${styles.container}`}>
+    <div className={`rounded-lg border p-3 transition-colors duration-200 ${styles.container}`}>
       <div className="flex items-start gap-3">
-        <AlertTriangle className={`h-5 w-5 flex-shrink-0 ${styles.icon}`} />
+        <AlertTriangle className={`h-5 w-5 shrink-0 ${styles.icon}`} aria-hidden="true" />
         <div className="flex-1">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-bold">{friendlyTitle}</div>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button className="text-muted-foreground hover:text-foreground">
-                    <HelpCircle className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[200px]">
-                  <p>{friendlyDescription}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <div className="text-muted-foreground text-xs mt-1 italic">{remedyTip}</div>
-
-          {visualAidUrl && (
-            <div className="mt-2 overflow-hidden rounded-md border border-black/5 bg-black/5 p-1">
-              <div className="flex items-center justify-center py-4 text-[10px] text-muted-foreground uppercase tracking-widest">
-                Visual Aid Placeholder
-              </div>
-            </div>
-          )}
+          <div className="text-foreground text-sm font-bold">{friendlyTitle}</div>
+          <div className="text-muted-foreground mt-1 text-xs">{remedyTip}</div>
         </div>
       </div>
     </div>
@@ -359,10 +320,10 @@ function ObservationItem({ observation }: { observation: Observation }) {
 
 function getObservationStyles(severity: number) {
   if (severity === 3) {
-    return { container: 'border-red-500/20 bg-red-500/10', icon: 'text-red-500' }
+    return { container: 'border-red-500/20 bg-red-500/10', icon: 'text-red-400' }
   }
   if (severity === 2) {
-    return { container: 'border-yellow-500/20 bg-yellow-500/10', icon: 'text-yellow-500' }
+    return { container: 'border-yellow-500/20 bg-yellow-500/10', icon: 'text-yellow-400' }
   }
-  return { container: 'border-blue-500/20 bg-blue-500/10', icon: 'text-blue-500' }
+  return { container: 'border-blue-500/20 bg-blue-500/10', icon: 'text-blue-400' }
 }

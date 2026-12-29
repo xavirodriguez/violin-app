@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 import { formatTime } from './utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -13,34 +14,37 @@ interface MetricsSectionProps {
 
 export function MetricsSection(props: MetricsSectionProps) {
   const { streak, todayDuration, totalSessions, completedExercises } = props
-  const formattedToday = formatTime(todayDuration)
+  const language = usePreferencesStore((s) => s.language)
+  const t = useTranslation(language).analytics
+  const nf = new Intl.NumberFormat(language)
+  const formattedToday = formatTime(todayDuration, language)
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard
           icon="🔥"
-          value={streak}
-          label="Day Streak"
-          tooltip="Consecutive days practiced"
+          value={nf.format(streak)}
+          label={t.streak}
+          tooltip={t.streakTip}
         />
         <MetricCard
           icon="⏱️"
           value={formattedToday}
-          label="Today"
-          tooltip="Practice time in the last 24 hours"
+          label={t.today}
+          tooltip={t.todayTip}
         />
         <MetricCard
           icon="✓"
-          value={totalSessions}
-          label="Sessions"
-          tooltip="Total number of practice sessions"
+          value={nf.format(totalSessions)}
+          label={t.sessions}
+          tooltip={t.sessionsTip}
         />
         <MetricCard
           icon="📚"
-          value={completedExercises}
-          label="Exercises Completed"
-          tooltip="Unique exercises mastered"
+          value={nf.format(completedExercises)}
+          label={t.completed}
+          tooltip={t.completedTip}
         />
       </div>
     </TooltipProvider>
@@ -54,28 +58,28 @@ function MetricCard({
   tooltip,
 }: {
   icon: string
-  value: string | number
+  value: string
   label: string
   tooltip: string
 }) {
-  const iconElement = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div className="mb-2 cursor-help text-4xl">{icon}</div>
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>{tooltip}</p>
-      </TooltipContent>
-    </Tooltip>
-  )
-  const valueElement = <div className="text-3xl font-bold">{value}</div>
-  const labelElement = <div className="text-muted-foreground">{label}</div>
-
   return (
     <div className="bg-card border-border flex flex-col items-center justify-center rounded-lg border p-4 text-center">
-      {iconElement}
-      {valueElement}
-      {labelElement}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={`${label}: ${tooltip}`}
+            className="focus-visible:ring-ring mb-2 cursor-help rounded-full p-1 text-3xl focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span aria-hidden="true">{icon}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>{tooltip}</p>
+        </TooltipContent>
+      </Tooltip>
+      <div className="text-foreground text-3xl font-bold tabular-nums">{value}</div>
+      <div className="text-muted-foreground text-sm">{label}</div>
     </div>
   )
 }

@@ -32,23 +32,26 @@ export default function GlobalError({
   const appError = toAppError(error)
 
   return (
-    <html lang="en">
+    <html lang="es" className="dark" style={{ colorScheme: 'dark' }}>
       <body className="font-sans antialiased">
-        <div className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center">
+        <div
+          role="alert"
+          className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center gap-6 p-4 text-center"
+        >
           <div className="bg-destructive/10 text-destructive rounded-lg p-6">
-            <h1 className="text-3xl font-bold">Application Error</h1>
+            <h1 className="text-3xl font-bold text-balance">Error de la aplicación</h1>
           </div>
           <p className="text-muted-foreground max-w-md">
-            A critical error occurred and the application cannot continue. Please try again. If the
-            problem persists, contact support.
+            Ocurrió un error crítico y no se pudo continuar. Reintenta la carga o borra la caché del
+            navegador si el problema persiste.
           </p>
           <p className="text-muted-foreground/80 text-sm">
-            Error Code: <code className="font-mono">{appError.code}</code>
+            Código: <code className="font-mono tabular-nums">{appError.code}</code>
             <br />
-            Error ID: <code className="font-mono">{appError.id}</code>
+            ID: <code className="font-mono tabular-nums">{appError.id}</code>
           </p>
           <Button onClick={() => reset()} size="lg" variant="destructive">
-            Try to Recover
+            Intentar recuperar
           </Button>
         </div>
       </body>

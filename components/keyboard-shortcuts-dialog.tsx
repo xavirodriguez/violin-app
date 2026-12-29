@@ -10,34 +10,17 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 
-/** A single keyboard shortcut entry. */
 interface ShortcutEntry {
   keys: string[]
   description: string
 }
 
-/** All keyboard shortcuts available in practice mode. */
-const SHORTCUTS: ShortcutEntry[] = [
-  { keys: ['Space'], description: 'Start / Stop practice (with 3s countdown)' },
-  { keys: ['R'], description: 'Repeat current note' },
-  { keys: ['C'], description: 'Skip to next note' },
-  { keys: ['Z'], description: 'Toggle Zen Mode' },
-  { keys: ['⌘', 'K'], description: 'Practice Assistant' },
-  { keys: ['Ctrl', 'K'], description: 'Practice Assistant' },
-  { keys: ['Escape'], description: 'Stop session / Cancel countdown / Exit Zen' },
-  { keys: ['?'], description: 'Show this help' },
-]
-
-/**
- * Renders a styled keyboard key.
- *
- * @param props - The key label to display.
- * @returns A `<kbd>` element styled with Tailwind.
- */
 function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="bg-muted text-muted-foreground inline-flex min-w-[1.5rem] items-center justify-center rounded border px-1.5 py-0.5 text-xs font-medium shadow-sm">
+    <kbd className="bg-muted text-muted-foreground border-border inline-flex min-w-[1.5rem] items-center justify-center rounded border px-1.5 py-0.5 font-mono text-xs font-medium shadow-xs">
       {children}
     </kbd>
   )
@@ -45,13 +28,20 @@ function Kbd({ children }: { children: string }) {
 
 /**
  * Dialog component that displays available keyboard shortcuts in practice mode.
- *
- * @remarks
- * Can be opened via the `?` key or by clicking the help button.
- * Uses Radix UI Dialog for accessibility.
  */
 export function KeyboardShortcutsDialog() {
   const [open, setOpen] = useState(false)
+  const language = usePreferencesStore((s) => s.language)
+  const copy = useTranslation(language).practice
+
+  const shortcuts: ShortcutEntry[] = [
+    { keys: [copy.spaceKey], description: copy.shortcutSpace },
+    { keys: ['R'], description: copy.shortcutR },
+    { keys: ['C'], description: copy.shortcutC },
+    { keys: ['Z'], description: copy.shortcutZ },
+    { keys: ['Esc'], description: copy.shortcutEsc },
+    { keys: ['?'], description: copy.shortcutHelp },
+  ]
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,27 +64,31 @@ export function KeyboardShortcutsDialog() {
       <Button
         variant="outline"
         size="icon"
-        className="fixed bottom-6 left-6 z-40 rounded-full shadow-lg"
+        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-[max(1.5rem,env(safe-area-inset-left))] z-40 rounded-full shadow-lg"
         onClick={() => setOpen(true)}
-        aria-label="Keyboard shortcuts"
+        aria-label={copy.shortcutsOpen}
       >
-        <HelpCircle className="h-5 w-5" />
+        <HelpCircle className="h-5 w-5" aria-hidden="true" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="overscroll-contain sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Keyboard Shortcuts</DialogTitle>
-            <DialogDescription>Available shortcuts during practice sessions.</DialogDescription>
+            <DialogTitle className="text-balance">{copy.shortcutsTitle}</DialogTitle>
+            <DialogDescription>{copy.shortcutsDesc}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            {SHORTCUTS.map((shortcut, index) => (
-              <div key={index} className="flex items-center justify-between">
+            {shortcuts.map((shortcut) => (
+              <div key={shortcut.description} className="flex items-center justify-between gap-4">
                 <span className="text-sm">{shortcut.description}</span>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   {shortcut.keys.map((key, keyIndex) => (
-                    <span key={keyIndex} className="flex items-center gap-1">
-                      {keyIndex > 0 && <span className="text-muted-foreground text-xs">+</span>}
+                    <span key={key} className="flex items-center gap-1">
+                      {keyIndex > 0 && (
+                        <span className="text-muted-foreground text-xs" aria-hidden="true">
+                          +
+                        </span>
+                      )}
                       <Kbd>{key}</Kbd>
                     </span>
                   ))}

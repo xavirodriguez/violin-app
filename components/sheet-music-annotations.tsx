@@ -1,173 +1,149 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { ArrowUp, ArrowDown, AlertCircle } from 'lucide-react'
+import { ArrowUp, ArrowDown, AlertCircle, Check } from 'lucide-react'
 import { ScoreViewPort } from '@/lib/ports/score-view.port'
 
-/**
- * Visual metadata for a specific note on the sheet music.
- *
- * @remarks
- * Encapsulates the pedagogical hints that are rendered as an overlay on the SVG staff.
- *
- * @public
- */
+export type LivePitchHintStatus = 'idle' | 'in-tune' | 'flat' | 'sharp' | 'wrong'
+
 export interface Annotation {
-  /**
-   * Suggested finger number (1-4).
-   * `0` represents an open string.
-   */
   fingerNumber?: 0 | 1 | 2 | 3 | 4
-
-  /**
-   * Suggested bowing direction.
-   * - `up`: Push the bow (V symbol).
-   * - `down`: Pull the bow (bridge symbol).
-   */
   bowDirection?: 'up' | 'down'
-
-  /**
-   * Whether to show a visual warning flag (e.g., for difficult shifts or accidentals).
-   */
   warningFlag?: boolean
 }
 
-/**
- * Props for the {@link SheetMusicAnnotations} component.
- *
- * @public
- */
 interface SheetMusicAnnotationsProps {
-  /**
-   * Map of note index to its respective pedagogical annotations.
-   */
   annotations: Record<number, Annotation>
-
-  /**
-   * Index of the currently active note being practiced in the session.
-   */
   currentNoteIndex: number
-
-  /**
-   * The port to interact with the visual score view.
-   */
   scoreView: ScoreViewPort
-
-  /**
-   * Reference to the container element holding the rendered SVG staff.
-   */
   containerRef: React.RefObject<HTMLDivElement | null>
+  livePitchStatus?: LivePitchHintStatus
+  centsOff?: number
 }
 
 /**
- * Overlay component that renders pedagogical annotations directly over the sheet music staff.
- *
- * @remarks
- * This component acts as a "Head-Up Display" (HUD) for students. It uses the OSMD
- * cursor position to dynamically calculate where to place annotations (fingerings,
- * bowing signs) in relation to the rendered SVG elements.
- *
- * **Implementation Details**:
- * - **Coordinate Mapping**: Translates raw SVG/Canvas coordinates from OSMD to
- *   absolute CSS positioning for React-based overlay elements.
- * - **Synchronization**: Updates alignment whenever `currentNoteIndex` changes or
- *   on window resize.
- * - **Visual Design**: Uses backdrop blurs and transitions to ensure annotations
- *   are readable without obscuring the underlying musical notation.
- *
- * **Performance**: Coordinate lookups are debounced (100ms) to ensure smooth
- * rendering without blocking the main UI thread during resizing or rapid playback.
- *
- * @param props - Component props.
- *
- * @example
- * ```tsx
- * <SheetMusicAnnotations
- *   annotations={{ 0: { fingerNumber: 1 } }}
- *   currentNoteIndex={0}
- *   isReady={isReady}
- *   containerRef={ref}
- * />
- * ```
- *
- * @public
+ * Overlay component that renders pedagogical annotations directly over the sheet music staff
+ * using GPU-composited `transform: translate3d(...)` positioning.
  */
 export function SheetMusicAnnotations({
   annotations,
   currentNoteIndex,
   scoreView,
   containerRef,
+  livePitchStatus = 'idle',
+  centsOff,
 }: SheetMusicAnnotationsProps) {
-  /** Stores calculated screen coordinates for each annotated note. */
   const [coords, setCoords] = useState<Record<number, { x: number; y: number }>>({})
 
-  /**
-   * Effect to calculate and update visual coordinates.
-   */
   useEffect(() => {
     if (!scoreView.isReady || !containerRef.current) return
 
-    /**
-     * Updates the local coordinate map based on the current OSMD cursor position.
-     *
-     * @remarks
-     * Calculates the offset relative to the container component to ensure
-     * correct absolute positioning.
-     */
+    let rafId = 0
     const updateCoords = () => {
-      const pos = scoreView.getCursorPosition()
-      if (pos) {
-        setCoords((prev) => ({
-          ...prev,
-          [currentNoteIndex]: pos,
-        }))
-      }
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(() => {
+        const pos = scoreView.getCursorPosition()
+        if (pos) {
+          setCoords((prev) => ({
+            ...prev,
+            [currentNoteIndex]: pos,
+          }))
+        }
+      })
     }
 
-    // Delay calculation slightly (100ms) to allow the OSMD engine to finish
-    // its asynchronous layout and SVG rendering cycle before we query
-    // the DOM for cursor coordinates.
     const timeout = setTimeout(updateCoords, 100)
-
-    // Listen for resize to re-align annotations when the browser window changes
     window.addEventListener('resize', updateCoords)
 
     return () => {
       clearTimeout(timeout)
+      cancelAnimationFrame(rafId)
       window.removeEventListener('resize', updateCoords)
     }
   }, [scoreView, currentNoteIndex, containerRef])
 
+  const activePos = coords[currentNoteIndex]
+
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {activePos && livePitchStatus !== 'idle' && (
+        <LivePitchNoteBadge
+          x={activePos.x}
+          y={activePos.y}
+          status={livePitchStatus}
+          centsOff={centsOff}
+        />
+      )}
+
       {Object.entries(annotations).map(([indexStr, annotation]) => {
-        const index = parseInt(indexStr)
+        const index = parseInt(indexStr, 10)
         const pos = coords[index]
         if (!pos) return <React.Fragment key={indexStr} />
 
         return (
           <div
             key={index}
-            className="absolute transition-all duration-300"
-            style={{ left: pos.x, top: pos.y - 40 }}
+            className="absolute top-0 left-0 transition-[transform,opacity] duration-200 motion-reduce:transition-none"
+            style={{ transform: `translate3d(${pos.x}px, ${pos.y - 40}px, 0)` }}
           >
             <div className="bg-background/80 border-primary/20 flex scale-90 flex-col items-center gap-1 rounded border p-1 shadow-sm backdrop-blur-sm">
               {annotation.fingerNumber !== undefined && (
-                <span className="text-primary bg-primary/10 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold">
+                <span className="text-primary bg-primary/10 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold tabular-nums">
                   {annotation.fingerNumber}
                 </span>
               )}
-              {annotation.bowDirection === 'up' && <ArrowUp className="h-4 w-4 text-blue-500" />}
+              {annotation.bowDirection === 'up' && (
+                <ArrowUp className="h-4 w-4 text-blue-400" aria-hidden="true" />
+              )}
               {annotation.bowDirection === 'down' && (
-                <ArrowDown className="h-4 w-4 text-blue-500" />
+                <ArrowDown className="h-4 w-4 text-blue-400" aria-hidden="true" />
               )}
               {annotation.warningFlag && (
-                <AlertCircle className="text-destructive h-4 w-4 animate-pulse" />
+                <AlertCircle className="text-destructive h-4 w-4" aria-hidden="true" />
               )}
             </div>
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function LivePitchNoteBadge({
+  x,
+  y,
+  status,
+  centsOff,
+}: {
+  x: number
+  y: number
+  status: Exclude<LivePitchHintStatus, 'idle'>
+  centsOff?: number
+}) {
+  const isClose = centsOff !== undefined && Math.abs(centsOff) < 25
+  const colorClass =
+    status === 'in-tune'
+      ? 'bg-green-500 text-black'
+      : status === 'wrong'
+        ? 'bg-red-500 text-white'
+        : isClose
+          ? 'bg-amber-400 text-black'
+          : 'bg-red-500 text-white'
+
+  return (
+    <div
+      data-testid="live-pitch-note-badge"
+      className="absolute top-0 left-0 z-20 transition-[transform,opacity] duration-150 motion-reduce:transition-none"
+      style={{ transform: `translate3d(${x - 14}px, ${Math.max(4, y - 48)}px, 0)` }}
+    >
+      <div
+        className={`flex h-9 w-9 items-center justify-center rounded-full font-bold shadow-lg ${colorClass}`}
+      >
+        {status === 'in-tune' && <Check className="h-5 w-5 stroke-[3]" aria-hidden="true" />}
+        {status === 'flat' && <ArrowUp className="h-5 w-5 stroke-[3]" aria-hidden="true" />}
+        {status === 'sharp' && <ArrowDown className="h-5 w-5 stroke-[3]" aria-hidden="true" />}
+        {status === 'wrong' && <AlertCircle className="h-5 w-5 stroke-[2.5]" aria-hidden="true" />}
+      </div>
     </div>
   )
 }

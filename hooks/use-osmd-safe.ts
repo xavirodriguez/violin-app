@@ -217,8 +217,12 @@ export function useOSMDSafe(
           return
         }
 
+        const prefersReducedMotion =
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
         containerRef.current?.querySelector('.osmd-cursor')?.scrollIntoView({
-          behavior: 'smooth',
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
           block: 'center',
           inline: 'center',
         })

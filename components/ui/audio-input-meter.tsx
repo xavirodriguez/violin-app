@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 interface AudioInputMeterProps {
@@ -10,12 +10,11 @@ interface AudioInputMeterProps {
 }
 
 /**
- * A real-time visual meter for audio input level.
+ * A real-time visual meter for audio input level using GPU `scaleX` transforms.
  */
 export function AudioInputMeter({ analyser, className, label }: AudioInputMeterProps) {
   const [level, setLevel] = useState(0)
   const animationFrameRef = useRef<number>(undefined)
-  const dataArrayRef = useRef<Float32Array>(undefined)
 
   useEffect(() => {
     if (!analyser) {
@@ -23,22 +22,16 @@ export function AudioInputMeter({ analyser, className, label }: AudioInputMeterP
       return
     }
 
-    const bufferLength = analyser.fftSize
-    const dataArray = new Float32Array(bufferLength)
-    dataArrayRef.current = dataArray
+    const dataArray = new Float32Array(analyser.fftSize)
 
     const updateMeter = () => {
       analyser.getFloatTimeDomainData(dataArray)
 
-      // Calculate RMS
       let sum = 0
       for (let i = 0; i < dataArray.length; i++) {
         sum += dataArray[i] * dataArray[i]
       }
       const rms = Math.sqrt(sum / dataArray.length)
-
-      // Map RMS to a 0-100 scale (logarithmic-ish for better visualization)
-      // 0.01 is our typical threshold
       const normalizedLevel = Math.min(100, Math.max(0, (Math.log10(rms + 1e-12) + 6) * 20))
 
       setLevel(normalizedLevel)
@@ -54,23 +47,38 @@ export function AudioInputMeter({ analyser, className, label }: AudioInputMeterP
     }
   }, [analyser])
 
-  // Color based on level
   const getColor = (val: number) => {
-    if (val < 20) return 'bg-slate-300' // Too quiet
-    if (val < 80) return 'bg-green-500' // Good
-    return 'bg-amber-500' // Loud
+    if (val < 20) return 'bg-muted-foreground/40'
+    if (val < 80) return 'bg-green-500'
+    return 'bg-amber-400'
   }
 
   return (
-    <div className={cn("flex flex-col gap-1.5 w-full", className)}>
-      {label && <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</div>}
-      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden relative">
+    <div className={cn('flex w-full flex-col gap-1', className)}>
+      {label && (
+        <div className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
+          {label}
+        </div>
+      )}
+      <div
+        role="meter"
+        aria-label={label ?? 'Audio input level'}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(level)}
+        className="bg-muted relative h-2 w-full overflow-hidden rounded-full"
+      >
         <div
-          className={cn("h-full transition-all duration-75 ease-out", getColor(level))}
-          style={{ width: `${level}%` }}
+          className={cn(
+            'h-full w-full origin-left transition-transform duration-75 ease-out motion-reduce:transition-none',
+            getColor(level),
+          )}
+          style={{ transform: `scaleX(${level / 100})` }}
         />
-        {/* Threshold indicator at -40dB approx */}
-        <div className="absolute left-[40%] top-0 bottom-0 w-0.5 bg-slate-400 opacity-50" />
+        <div
+          className="bg-foreground/30 absolute top-0 bottom-0 left-[40%] w-0.5"
+          aria-hidden="true"
+        />
       </div>
     </div>
   )

@@ -1,14 +1,13 @@
-/**
- * ViewToggleButton
- *
- * Allows toggling between focused and full views of the sheet music.
- */
-
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { usePreferencesStore } from '@/stores/preferences-store'
+import { useTranslation } from '@/lib/i18n'
 import { Maximize2, Minimize2 } from 'lucide-react'
 
+/**
+ * Allows toggling between focused and full views of the sheet music.
+ */
 export function ViewToggleButton({
   view,
   onToggle,
@@ -16,25 +15,24 @@ export function ViewToggleButton({
   view: 'focused' | 'full'
   onToggle: () => void
 }) {
+  const language = usePreferencesStore((s) => s.language)
+  const copy = useTranslation(language).practice
   const isFocused = view === 'focused'
-  const icon = isFocused ? (
-    <Maximize2 className="mr-2 h-4 w-4" />
-  ) : (
-    <Minimize2 className="mr-2 h-4 w-4" />
-  )
-  const label = isFocused ? 'Full View' : 'Focused View'
 
   return (
-    <div className="absolute top-4 right-4 z-10 flex gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={onToggle}
-        className="bg-background/80 shadow-sm backdrop-blur-sm"
-      >
-        {icon}
-        {label}
-      </Button>
-    </div>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onToggle}
+      aria-pressed={!isFocused}
+      className="h-7 gap-1.5 px-2 text-xs"
+    >
+      {isFocused ? (
+        <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      {isFocused ? copy.expandView : copy.compactView}
+    </Button>
   )
 }
