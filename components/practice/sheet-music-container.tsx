@@ -116,11 +116,11 @@ function HeatmapLegend() {
 
 function SheetMusicScrollArea(props: SheetMusicContainerProps & { showHeatmap: boolean }) {
   const { sheetMusicView, practiceState, osmd, currentNoteIndex, status, showHeatmap } = props
-  const heightClass = sheetMusicView === 'focused' ? 'max-h-[300px]' : 'max-h-[800px]'
+  const heightClass = sheetMusicView === 'focused' ? 'max-h-[360px]' : 'max-h-[75vh]'
   const annotations = practiceState ? mapAnnotations(practiceState.exercise.notes) : {}
 
   return (
-    <div className={cn('overflow-hidden transition-all duration-500', heightClass)}>
+    <div className={cn('overflow-y-auto rounded-lg transition-all duration-500', heightClass)}>
       <SheetMusicView
         musicXML={practiceState?.exercise.musicXML}
         isReady={osmd.isReady}

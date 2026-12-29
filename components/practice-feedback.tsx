@@ -281,20 +281,13 @@ function TechnicalDetails(props: {
   if (!shouldShow) return <></>
 
   return (
-    <details className="text-center">
-      <summary className="text-muted-foreground cursor-pointer text-sm">
-        Show Technical Details
-      </summary>
-      <div className="mt-4 space-y-2 text-sm">
-        <div className="flex justify-center gap-8">
-          <MetricDisplay
-            label="Deviation"
-            value={`${centsOff > 0 ? '+' : ''}${centsOff.toFixed(1)}¢`}
-          />
-          <MetricDisplay label="Tolerance" value={`±${centsTolerance}¢`} />
-        </div>
-      </div>
-    </details>
+    <div className="bg-muted/30 mx-auto flex max-w-xs justify-center gap-8 rounded-lg border px-4 py-2 text-sm">
+      <MetricDisplay
+        label="Deviation"
+        value={`${centsOff > 0 ? '+' : ''}${centsOff.toFixed(1)}¢`}
+      />
+      <MetricDisplay label="Tolerance" value={`±${centsTolerance}¢`} />
+    </div>
   )
 }
 

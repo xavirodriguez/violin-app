@@ -19,11 +19,13 @@ interface ShortcutEntry {
 
 /** All keyboard shortcuts available in practice mode. */
 const SHORTCUTS: ShortcutEntry[] = [
-  { keys: ['Space'], description: 'Start / Stop practice' },
+  { keys: ['Space'], description: 'Start / Stop practice (with 3s countdown)' },
+  { keys: ['R'], description: 'Repeat current note' },
+  { keys: ['C'], description: 'Skip to next note' },
   { keys: ['Z'], description: 'Toggle Zen Mode' },
   { keys: ['⌘', 'K'], description: 'Practice Assistant' },
   { keys: ['Ctrl', 'K'], description: 'Practice Assistant' },
-  { keys: ['Escape'], description: 'Reset session' },
+  { keys: ['Escape'], description: 'Stop session / Cancel countdown / Exit Zen' },
   { keys: ['?'], description: 'Show this help' },
 ]
 
@@ -72,7 +74,7 @@ export function KeyboardShortcutsDialog() {
       <Button
         variant="outline"
         size="icon"
-        className="fixed right-4 bottom-4 z-50 rounded-full shadow-lg"
+        className="fixed bottom-6 left-6 z-40 rounded-full shadow-lg"
         onClick={() => setOpen(true)}
         aria-label="Keyboard shortcuts"
       >

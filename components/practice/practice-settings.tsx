@@ -6,8 +6,6 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 
 interface PracticeSettingsProps {
-  autoStartEnabled: boolean
-  onAutoStartChange: (enabled: boolean) => void
   listenImitateEnabled?: boolean
   onListenImitateChange?: (enabled: boolean) => void
   bpm: number
@@ -16,11 +14,9 @@ interface PracticeSettingsProps {
 }
 
 /**
- * UI component for practice-specific settings like auto-start.
+ * UI component for practice-specific settings like tempo and listen-imitate mode.
  */
 export function PracticeSettings({
-  autoStartEnabled,
-  onAutoStartChange,
   listenImitateEnabled,
   onListenImitateChange,
   bpm,
@@ -28,9 +24,11 @@ export function PracticeSettings({
   indicatedBpm = 60,
 }: PracticeSettingsProps) {
   return (
-    <div className="bg-muted/20 flex flex-wrap items-center justify-end gap-6 rounded-xl border p-4">
-      <div className="flex flex-1 items-center gap-4 min-w-[300px]">
-        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tempo (BPM)</Label>
+    <div className="bg-muted/20 flex flex-wrap items-center justify-between gap-6 rounded-xl border p-4">
+      <div className="flex min-w-[300px] flex-1 items-center gap-4">
+        <Label className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+          Tempo (BPM)
+        </Label>
         <Slider
           value={[bpm]}
           min={40}
@@ -39,7 +37,7 @@ export function PracticeSettings({
           onValueChange={([val]) => onBpmChange(val)}
           className="w-48"
         />
-        <span className="w-12 text-sm font-mono font-bold">{bpm}</span>
+        <span className="w-12 font-mono text-sm font-bold">{bpm}</span>
         <div className="flex gap-1">
           {[0.5, 0.75, 1.0].map((scale) => (
             <Button
@@ -55,12 +53,6 @@ export function PracticeSettings({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-l pl-6">
-        <Switch id="auto-start" checked={autoStartEnabled} onCheckedChange={onAutoStartChange} />
-        <Label htmlFor="auto-start" className="cursor-pointer text-sm">
-          Auto-start
-        </Label>
-      </div>
       <div className="flex items-center gap-2 border-l pl-6">
         <Switch
           id="listen-imitate"

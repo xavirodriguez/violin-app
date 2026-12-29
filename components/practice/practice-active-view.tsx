@@ -36,8 +36,14 @@ export function PracticeActiveView({
   if (!isActive || !targetNote || !targetPitchName) return <></>
 
   return (
-    <>
-      <Card className="p-6 md:p-12">
+    <div
+      className={
+        zenMode
+          ? 'grid grid-cols-1 gap-6'
+          : 'grid grid-cols-1 items-stretch gap-6 md:grid-cols-2'
+      }
+    >
+      <Card className="flex flex-col justify-center p-6 md:p-8">
         <PracticeFeedback
           targetNote={targetPitchName}
           detectedPitchName={lastDetectedNote?.pitch}
@@ -50,7 +56,7 @@ export function PracticeActiveView({
         />
       </Card>
       {!zenMode && (
-        <Card className="p-6 md:p-12">
+        <Card className="flex flex-col justify-center p-6 md:p-8">
           <ViolinFingerboard
             targetNote={targetPitchName}
             detectedPitchName={lastDetectedNote?.pitch}
@@ -59,6 +65,6 @@ export function PracticeActiveView({
           />
         </Card>
       )}
-    </>
+    </div>
   )
 }

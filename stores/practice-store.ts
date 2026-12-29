@@ -17,6 +17,18 @@ import { validateExercise } from '@/lib/exercises/validation'
 import type { Exercise } from '@/lib/exercises/types'
 import { audioPlayerService } from '@/lib/audio/audio-player'
 import { useProgressStore } from './progress.store'
+import { useAnalyticsStore } from './analytics-store'
+
+let countdownTimer: ReturnType<typeof setInterval> | undefined
+let countdownPending = false
+
+function clearCountdownTimer() {
+  countdownPending = false
+  if (countdownTimer !== undefined) {
+    clearInterval(countdownTimer)
+    countdownTimer = undefined
+  }
+}
 
 export interface PracticeStore {
   // Core MVP State
@@ -38,6 +50,8 @@ export interface PracticeStore {
   loadExercise: (exercise: Exercise) => void
   initialize: () => void
   start: () => Promise<void>
+  startWithCountdown: (seconds?: number) => Promise<void>
+  cancelCountdown: () => Promise<void>
   stop: () => Promise<void>
   reset: () => void
   internalUpdate: (event: PracticeEvent) => void
@@ -123,6 +137,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   },
 
   start: async () => {
+    clearCountdownTimer()
     const sessionToken = Math.random().toString(36).substring(7)
     try {
       const resources = await audioManager.initialize()
@@ -134,22 +149,104 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
         analyser: resources.analyser,
         sessionToken,
         practiceState: newState,
+        countdown: null,
         error: undefined,
       })
+      if (currentState?.exercise) {
+        useAnalyticsStore.getState().startSession({
+          exerciseId: currentState.exercise.id,
+          exerciseName: currentState.exercise.name,
+          mode: 'practice',
+        })
+      }
     } catch (err) {
       const appError = toAppError(err)
-      set({ status: 'error', error: appError })
+      set({ status: 'error', error: appError, countdown: null })
       console.error('[PracticeStore] Failed to start session:', appError)
     }
   },
 
+  startWithCountdown: async (seconds = 3) => {
+    const currentStatus = get().status
+    if (currentStatus === 'active' || countdownPending || get().countdown !== null) {
+      return
+    }
+    if (!get().practiceState) return
+
+    if (seconds <= 0) {
+      await get().start()
+      return
+    }
+
+    clearCountdownTimer()
+    countdownPending = true
+
+    try {
+      const resources = await audioManager.initialize()
+      if (!countdownPending) {
+        await audioManager.cleanup()
+        return
+      }
+
+      let remaining = seconds
+      set({ countdown: remaining, error: undefined })
+
+      countdownTimer = setInterval(() => {
+        remaining -= 1
+        if (remaining > 0) {
+          set({ countdown: remaining })
+          return
+        }
+
+        clearCountdownTimer()
+        const sessionToken = Math.random().toString(36).substring(7)
+        practiceService.start()
+        const currentState = get().practiceState
+        const newState = currentState ? reducePracticeEvent(currentState, { type: 'START' }) : undefined
+        set({
+          status: 'active',
+          analyser: resources.analyser,
+          sessionToken,
+          practiceState: newState,
+          countdown: null,
+          error: undefined,
+        })
+        if (currentState?.exercise) {
+          useAnalyticsStore.getState().startSession({
+            exerciseId: currentState.exercise.id,
+            exerciseName: currentState.exercise.name,
+            mode: 'practice',
+          })
+        }
+      }, 1000)
+    } catch (err) {
+      clearCountdownTimer()
+      const appError = toAppError(err)
+      set({ status: 'error', error: appError, countdown: null })
+      console.error('[PracticeStore] Failed to initialize audio for countdown:', appError)
+    }
+  },
+
+  cancelCountdown: async () => {
+    const wasCounting = countdownPending || get().countdown !== null
+    clearCountdownTimer()
+    if (!wasCounting) return
+    set({ countdown: null })
+    await audioManager.cleanup()
+  },
+
   stop: async () => {
+    clearCountdownTimer()
     practiceService.stop()
     await audioManager.cleanup()
+    if (useAnalyticsStore.getState().currentSession) {
+      useAnalyticsStore.setState({ currentSession: undefined })
+    }
     set({
       status: 'ready',
       analyser: undefined,
       sessionToken: undefined,
+      countdown: null,
       practiceState: get().practiceState
         ? {
             ...get().practiceState!,
@@ -161,6 +258,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   },
 
   reset: () => {
+    clearCountdownTimer()
     get().stop()
     set({
       status: 'idle',
@@ -169,6 +267,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
       error: undefined,
       analyser: undefined,
       sessionToken: undefined,
+      countdown: null,
     })
   },
 
@@ -176,20 +275,27 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
     const { practiceState } = get()
     if (!practiceState) return
 
+    recordAnalyticsForEvent(practiceState, event)
     const nextState = reducePracticeEvent(practiceState, event)
 
     set({ practiceState: nextState })
+
+    if (practiceState.status !== 'completed' && nextState.status === 'completed') {
+      handlePracticeCompleted(set)
+    }
   },
 
   dispatch: (event) => {
     switch (event.type) {
       case 'START_SESSION':
-        get().start()
+        void get().startWithCountdown(3)
         break
       case 'STOP_SESSION':
-        get().stop()
+        void get().stop()
         break
       case 'LOAD_EXERCISE':
+        clearCountdownTimer()
+        set({ countdown: null })
         get().loadExercise(event.payload.exercise)
         break
       case 'JUMP_TO_NOTE':
@@ -264,4 +370,48 @@ export function calculateCentsTolerance(): number {
 
   const calculated = Math.round(baseTolerance - (skill / 100) * maxBonus)
   return Math.max(floor, calculated)
+}
+
+function recordAnalyticsForEvent(practiceState: PracticeState, event: PracticeEvent): void {
+  const analyticsState = useAnalyticsStore.getState()
+  if (!analyticsState.currentSession) return
+
+  if (
+    event.type === 'NOTE_DETECTED' &&
+    (practiceState.status === 'listening' || practiceState.status === 'validating')
+  ) {
+    const target = practiceState.exercise.notes[practiceState.currentIndex]
+    if (!target) return
+    const targetPitch = formatPitchName(target.pitch)
+    const wasInTune =
+      event.payload.pitch === targetPitch && Math.abs(event.payload.cents) < 20
+    analyticsState.recordNoteAttempt({
+      noteIndex: practiceState.currentIndex,
+      targetPitch,
+      cents: event.payload.cents,
+      wasInTune,
+    })
+  } else if (event.type === 'NOTE_MATCHED') {
+    analyticsState.recordNoteCompletion({
+      noteIndex: practiceState.currentIndex,
+      timeToCompleteMs: practiceState.holdDuration,
+    })
+  }
+}
+
+function handlePracticeCompleted(
+  set: (partial: Partial<PracticeStore>) => void,
+): void {
+  clearCountdownTimer()
+  practiceService.stop()
+  void audioManager.cleanup().catch(() => {})
+  if (useAnalyticsStore.getState().currentSession) {
+    useAnalyticsStore.getState().endSession()
+  }
+  set({
+    status: 'ready',
+    analyser: undefined,
+    sessionToken: undefined,
+    countdown: null,
+  })
 }

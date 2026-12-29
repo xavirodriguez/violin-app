@@ -8,7 +8,9 @@
 'use client'
 
 import { usePracticeStore, useDerivedPracticeState } from '@/stores/practice-store'
+import { useAnalyticsStore } from '@/stores/analytics-store'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
+import { Button } from '@/components/ui/button'
 import { useOSMDSafe } from '@/hooks/use-osmd-safe'
 import { ExercisePreviewModal } from '@/components/exercise-preview-modal'
 import { AudioTroubleshooter } from './practice/AudioTroubleshooter'
@@ -43,8 +45,11 @@ export function usePracticeViewState() {
 export function PracticeMode() {
   const practiceState = usePracticeStore((s) => s.practiceState)
   const lastDrillResult = usePracticeStore((s) => s.lastDrillResult)
+  const sessions = useAnalyticsStore((s) => s.sessions)
 
   const countdown = usePracticeStore((s) => s.countdown)
+  const startWithCountdown = usePracticeStore((s) => s.startWithCountdown)
+  const cancelCountdown = usePracticeStore((s) => s.cancelCountdown)
 
   const [isReferencePlaying, setIsReferencePlaying] = useState(false)
   const [isMetronomeActive, setIsMetronomeActive] = useState(false)
@@ -132,20 +137,30 @@ export function PracticeMode() {
     }
   }, [osmd.isReady, loopRegion])
 
+  const handleStart = () => {
+    void startWithCountdown(3)
+  }
+
+  const handleRestart = () => {
+    if (practiceState) {
+      dispatch({ type: 'LOAD_EXERCISE', payload: { exercise: practiceState.exercise } })
+    }
+  }
+
   const lifecycleParams = {
     dispatch,
     status: derived.status as PracticeStatus,
     currentNoteIndex: derived.currentNoteIndex,
     onToggleZenMode: () => viewActions.setIsZen((v) => !v),
     scoreView: osmd.scoreView,
-  }
-
-  const {
-    start,
-  } = usePracticeStore()
-
-  const handleStart = () => {
-    start()
+    hasExercise: !!practiceState,
+    isCountdownActive: countdown !== null,
+    isZenMode: viewState.isZen,
+    onStartWithCountdown: handleStart,
+    onCancelCountdown: () => {
+      void cancelCountdown()
+    },
+    onRestartExercise: handleRestart,
   }
 
   // Cleanup on unmount
@@ -162,12 +177,23 @@ export function PracticeMode() {
   return (
     <div className="relative mx-auto max-w-6xl px-4 py-8">
       {countdown !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md">
-          <div className="text-center text-white">
-            <h2 className="mb-4 text-2xl font-semibold tracking-widest text-amber-400 uppercase">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-md">
+          <div className="space-y-6 text-center text-white">
+            <h2 className="text-2xl font-semibold tracking-widest text-amber-400 uppercase">
               Prepárate
             </h2>
-            <div className="animate-ping-once text-9xl font-black">{countdown}</div>
+            <div className="animate-ping-once text-9xl font-black tabular-nums">{countdown}</div>
+            <p className="text-sm text-white/80">Coloca el violín y prepara el arco</p>
+            <div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void cancelCountdown()}
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+              >
+                Cancelar (Esc)
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -225,7 +251,6 @@ export function PracticeMode() {
         <PracticePreviewModal viewState={viewState} viewActions={viewActions} />
         <PracticeMainContent
           isZenModeEnabled={viewState.isZen}
-          autoStartEnabled={false}
           setPreviewExercise={viewActions.setPreview}
           centsTolerance={centsTolerance}
           sheetMusicView={viewState.view}
@@ -240,7 +265,7 @@ export function PracticeMode() {
               onNoteClick: osmd.onNoteClick,
             } as unknown as never
           }
-          sessions={[]}
+          sessions={sessions}
           onToggleZenMode={() => viewActions.setIsZen((v) => !v)}
         />
         <KeyboardShortcutsDialog />

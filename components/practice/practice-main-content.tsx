@@ -32,7 +32,6 @@ import { PracticeSettings } from './practice-settings'
 
 interface PracticeMainContentProps {
   isZenModeEnabled: boolean
-  autoStartEnabled: boolean
   setPreviewExercise: (exercise: Exercise) => void
   centsTolerance: number
   sheetMusicView: 'focused' | 'full'
@@ -156,7 +155,6 @@ export function PracticeMainContent(props: PracticeMainContentProps) {
 function PracticeIdleContent(props: PracticeMainContentProps) {
   const storeStatus = usePracticeStore((s) => s.status)
   const practiceState = usePracticeStore((s) => s.practiceState)
-  const autoStartEnabled = usePracticeStore((s) => s.autoStartEnabled)
   const listenImitateActive = usePracticeStore((s) => s.listenImitateActive)
   const setListenImitateActive = usePracticeStore((s) => s.setListenImitateActive)
   const bpm = usePracticeStore((s) => s.tempoConfig.bpm)
@@ -182,8 +180,6 @@ function PracticeIdleContent(props: PracticeMainContentProps) {
       </div>
       {!isZenModeEnabled && (
         <PracticeSettings
-          autoStartEnabled={autoStartEnabled}
-          onAutoStartChange={() => {}} // No-op for MVP simplification
           listenImitateEnabled={listenImitateActive}
           onListenImitateChange={setListenImitateActive}
           bpm={bpm}
