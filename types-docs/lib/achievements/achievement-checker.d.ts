@@ -11,13 +11,6 @@ export declare function checkAchievements(params: {
     unlockedAchievementIds: string[];
 }): Achievement[];
 /**
- * Retrieves the full definition of an achievement by its unique identifier.
- *
- * @param id - The achievement ID to look up.
- * @returns The definition object or undefined if not found.
- */
-export declare function getAchievementDefinition(id: string): AchievementDefinition | undefined;
-/**
  * Calculates the progress percentage (0–100) towards unlocking an achievement.
  *
  * @param definition - The achievement definition to evaluate.
@@ -29,9 +22,3 @@ export declare function getAchievementDefinition(id: string): AchievementDefinit
  * Refactored to meet Senior Software Craftsmanship standards.
  */
 export declare function getAchievementProgress(definition: AchievementDefinition, stats: AchievementCheckStats): number;
-/**
- * Groups all available achievements by their respective categories.
- *
- * @returns A record mapping category names to arrays of definitions.
- */
-export declare function getAllAchievementsByCategory(): Record<string, AchievementDefinition[]>;

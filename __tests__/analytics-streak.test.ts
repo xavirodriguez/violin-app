@@ -26,7 +26,7 @@ describe('Analytics Streak Bug', () => {
     const store = useAnalyticsStore.getState()
 
     act(() => {
-      store.startSession('ex1', 'Exercise 1', 'practice')
+      store.startSession({ exerciseId: 'ex1', exerciseName: 'Exercise 1', mode: 'practice' })
       store.endSession()
     })
 
@@ -65,7 +65,9 @@ describe('Analytics Streak Bug', () => {
     })
 
     act(() => {
-      useAnalyticsStore.getState().startSession('ex1', 'Exercise 1', 'practice')
+      useAnalyticsStore
+        .getState()
+        .startSession({ exerciseId: 'ex1', exerciseName: 'Exercise 1', mode: 'practice' })
       useAnalyticsStore.getState().endSession()
     })
 
@@ -77,12 +79,14 @@ describe('Analytics Streak Bug', () => {
     const store = useAnalyticsStore.getState()
 
     act(() => {
-      store.startSession('ex1', 'Exercise 1', 'practice')
+      store.startSession({ exerciseId: 'ex1', exerciseName: 'Exercise 1', mode: 'practice' })
       store.endSession()
     })
 
     act(() => {
-      useAnalyticsStore.getState().startSession('ex1', 'Exercise 1', 'practice')
+      useAnalyticsStore
+        .getState()
+        .startSession({ exerciseId: 'ex1', exerciseName: 'Exercise 1', mode: 'practice' })
       useAnalyticsStore.getState().endSession()
     })
 

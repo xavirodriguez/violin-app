@@ -177,17 +177,3 @@ export class FeatureFlagsManager {
 }
 
 export const featureFlags = new FeatureFlagsManager()
-
-export function useFeatureFlag(flagName: FeatureFlagName): boolean {
-  return featureFlags.isEnabled(flagName)
-}
-
-export function useFeatureFlags(flagNames: FeatureFlagName[]): Record<string, boolean> {
-  const result: Record<string, boolean> = {}
-
-  flagNames.forEach((name) => {
-    result[name] = featureFlags.isEnabled(name)
-  })
-
-  return result
-}

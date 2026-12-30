@@ -18,14 +18,7 @@ import type {
   MetronomeConfig,
 } from '@/lib/domain/practice'
 
-export type {
-  TargetNote,
-  DetectedNote,
-  PracticeStatus,
-  PracticeState,
-  PracticeEvent,
-  LoopRegion,
-}
+export type { TargetNote, DetectedNote, PracticeState, PracticeEvent }
 
 /**
  * A valid note name in scientific pitch notation.
@@ -226,28 +219,6 @@ function checkPitchAndTune(params: {
 }
 
 /**
- * Entry point for entering the matched state.
- */
-export function isNewMatch(params: {
-  target: TargetNote | undefined
-  detected: DetectedNote | undefined
-  tolerance?: number
-}): boolean {
-  return isMatch(params)
-}
-
-/**
- * Entry point for maintaining the matched state.
- */
-export function isStillMatched(params: {
-  target: TargetNote | undefined
-  detected: DetectedNote | undefined
-  tolerance?: number
-}): boolean {
-  return isMatch(params)
-}
-
-/**
  * The core reducer for the practice mode, handling all state transitions.
  */
 export function reducePracticeEvent(state: PracticeState, event: PracticeEvent): PracticeState {
@@ -429,7 +400,10 @@ function handleJumpToNote(state: PracticeState, index: number): PracticeState {
   }
 }
 
-function handleUpdateMetronome(state: PracticeState, payload: Partial<MetronomeConfig>): PracticeState {
+function handleUpdateMetronome(
+  state: PracticeState,
+  payload: Partial<MetronomeConfig>,
+): PracticeState {
   return {
     ...state,
     metronome: state.metronome ? { ...state.metronome, ...payload } : undefined,

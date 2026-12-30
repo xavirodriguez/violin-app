@@ -28,11 +28,12 @@ export const useCalibrationStore = create<CalibrationState>()(
       lastCalibratedAt: undefined,
       isCalibrated: false,
 
-      setCalibration: (noiseFloor) => set({
-        noiseFloor,
-        lastCalibratedAt: Date.now(),
-        isCalibrated: true,
-      }),
+      setCalibration: (noiseFloor) =>
+        set({
+          noiseFloor,
+          lastCalibratedAt: Date.now(),
+          isCalibrated: true,
+        }),
 
       calibrate: async () => {
         try {
@@ -56,14 +57,15 @@ export const useCalibrationStore = create<CalibrationState>()(
         }
       },
 
-      reset: () => set({
-        noiseFloor: 0.01,
-        lastCalibratedAt: undefined,
-        isCalibrated: false,
-      }),
+      reset: () =>
+        set({
+          noiseFloor: 0.01,
+          lastCalibratedAt: undefined,
+          isCalibrated: false,
+        }),
     }),
     {
       name: 'violin-mentor-calibration',
-    }
-  )
+    },
+  ),
 )

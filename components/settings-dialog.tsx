@@ -92,6 +92,10 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
     ? `${t.settings.lastCalibrated}: ${new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(lastCalibratedAt))}`
     : t.settings.neverCalibrated
 
+  const selectableDevices = devices.filter((device) => device.deviceId.trim().length > 0)
+  const selectedDeviceValue =
+    deviceId && selectableDevices.some((device) => device.deviceId === deviceId) ? deviceId : ''
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="bg-card border-border max-h-[85vh] overflow-y-auto overscroll-contain sm:max-w-[500px]">
@@ -115,23 +119,25 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
               </Label>
               <Select
                 onValueChange={setDeviceId}
-                value={deviceId ?? ''}
-                disabled={devices.length === 0}
+                value={selectedDeviceValue}
+                disabled={selectableDevices.length === 0}
               >
                 <SelectTrigger id="mic-select" className="col-span-3">
                   <SelectValue
                     placeholder={
-                      devices.length === 0 ? t.settings.noDevices : t.settings.selectDevice
+                      selectableDevices.length === 0
+                        ? t.settings.noDevices
+                        : t.settings.selectDevice
                     }
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {devices.length === 0 ? (
+                  {selectableDevices.length === 0 ? (
                     <SelectItem value="none" disabled>
                       {t.settings.noDevices}
                     </SelectItem>
                   ) : (
-                    devices.map((device, index) => (
+                    selectableDevices.map((device, index) => (
                       <SelectItem key={device.deviceId} value={device.deviceId}>
                         {device.label || `${t.settings.microphone} ${index + 1}`}
                       </SelectItem>
@@ -251,9 +257,7 @@ const SettingsDialog: FC<SettingsDialogProps> = ({ isOpen, onClose }) => {
                 <div className="text-foreground text-xs font-semibold">
                   {t.settings.backgroundNoise}
                 </div>
-                <div className="text-muted-foreground text-[11px]">
-                  {formattedLastCalibrated}
-                </div>
+                <div className="text-muted-foreground text-[11px]">{formattedLastCalibrated}</div>
               </div>
               <div className="text-right">
                 <div className="text-foreground font-mono text-sm font-bold tabular-nums">

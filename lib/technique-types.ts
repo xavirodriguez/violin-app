@@ -17,7 +17,6 @@ export type Ratio01 = number & { readonly __unit: '01' }
  */
 export type NoteLetter = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
 export type Accidental = '' | '#' | 'b' | '##' | 'bb'
-export type Octave = number // Simplified to number, but typically 0-8
 export type MusicalNoteName = `${NoteLetter}${Accidental}${number}`
 
 /**

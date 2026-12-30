@@ -6,7 +6,7 @@
  * Use the new exercise system in `lib/exercises/` for new features.
  */
 
-import type { Exercise, NoteDuration, Note, ScoreMetadata } from './exercises/types'
+import type { Exercise, NoteDuration, Note, ScoreMetadata } from './domain/exercise'
 import { parsePitch } from './exercises/utils'
 
 /**
@@ -25,7 +25,7 @@ interface LegacyNote {
 /**
  * Interface for the legacy Exercise object.
  *
- * @deprecated Use Exercise from `\@/lib/exercises/types` instead.
+ * @deprecated Use Exercise from `\@/lib/domain/exercise` instead.
  * This type will be removed in v2.0.
  */
 export interface LegacyExercise {

@@ -335,7 +335,6 @@ describe('isMatch', () => {
     expect(isMatch({ target, detected: detectedNegative, tolerance: 25 })).toBe(false)
   })
 
-
   it('should rethrow parsing errors for invalid target notes', () => {
     const invalidTarget = {
       pitch: { step: 'C', octave: 4, alter: 7 },

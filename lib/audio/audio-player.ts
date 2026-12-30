@@ -1,21 +1,31 @@
 import { WebAudioPlayerAdapter } from '../adapters/web-audio-player.adapter'
 import { audioManager } from '../infrastructure/audio-manager'
+import { SequencePlayer, type PlaybackMode } from '../sequence-player'
+import type { Exercise } from '../domain/exercise'
 
 /**
- * Centralized audio player service for the MVP.
+ * Centralized audio player service for single tones and full exercise reference playback.
  */
 class AudioPlayerService {
   private adapter: WebAudioPlayerAdapter | null = null
+  private sequencePlayer: SequencePlayer | null = null
 
   private async getAdapter(): Promise<WebAudioPlayerAdapter> {
-    if (!this.adapter) {
+    const existingContext = audioManager.getContext()
+    if (!this.adapter || !existingContext || existingContext.state === 'closed') {
       try {
-        const resources = await audioManager.initialize()
+        const resources = audioManager.isActive()
+          ? { context: existingContext! }
+          : await audioManager.initialize()
+        await audioManager.resume()
         this.adapter = new WebAudioPlayerAdapter(resources.context)
+        this.sequencePlayer = new SequencePlayer(this.adapter)
       } catch (err) {
         console.error('[AudioPlayerService] Failed to initialize adapter:', err)
         throw err
       }
+    } else {
+      await audioManager.resume()
     }
     return this.adapter
   }
@@ -25,22 +35,26 @@ class AudioPlayerService {
     await adapter.playNote(frequency, durationMs)
   }
 
-  async playReference(url: string, onTimeUpdate?: (timeMs: number) => void): Promise<void> {
-    // For MVP, we use a simple oscillator if URL is not a real audio file
-    // In a real app, this would use an HTMLAudioElement or BufferSource
-    console.log(`[AudioPlayerService] Playing reference: ${url}`)
-    // Simulation of playback time for OSMD sync
-    if (onTimeUpdate) {
-      let time = 0
-      const interval = setInterval(() => {
-        time += 100
-        onTimeUpdate(time)
-        if (time > 3000) clearInterval(interval)
-      }, 100)
+  async playExerciseSequence(
+    exercise: Exercise,
+    options: {
+      bpm?: number
+      mode?: PlaybackMode
+      onNoteStart?: (noteIndex: number) => void
+    } = {},
+  ): Promise<void> {
+    const adapter = await this.getAdapter()
+    if (!this.sequencePlayer) {
+      this.sequencePlayer = new SequencePlayer(adapter)
     }
+    await this.sequencePlayer.play(exercise, options.onNoteStart, {
+      bpm: options.bpm ?? exercise.indicatedBpm ?? 60,
+      mode: options.mode ?? 'clean',
+    })
   }
 
   stopAll(): void {
+    this.sequencePlayer?.stop()
     this.adapter?.stopAll()
   }
 }

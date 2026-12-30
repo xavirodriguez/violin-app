@@ -18,7 +18,12 @@ export function PracticeTimeSection(props: PracticeTimeSectionProps) {
       <h3 className="text-foreground mb-4 text-lg font-bold text-balance">{t.timeTitle}</h3>
       <ResponsiveContainer width="100%" height={200}>
         <BarChart data={data}>
-          <XAxis dataKey="day" tick={{ fill: '#a1a1aa', fontSize: 12 }} axisLine={false} tickLine={false} />
+          <XAxis
+            dataKey="day"
+            tick={{ fill: '#a1a1aa', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+          />
           <YAxis tick={{ fill: '#a1a1aa', fontSize: 12 }} axisLine={false} tickLine={false} />
           <Tooltip
             contentStyle={{

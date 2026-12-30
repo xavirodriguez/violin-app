@@ -35,7 +35,9 @@ describe('BUG-1 · updateStreak — first session fix', () => {
     })
 
     act(() => {
-      useAnalyticsStore.getState().startSession('ex-1', 'Test Exercise', 'practice')
+      useAnalyticsStore
+        .getState()
+        .startSession({ exerciseId: 'ex-1', exerciseName: 'Test Exercise', mode: 'practice' })
     })
 
     act(() => {
@@ -73,7 +75,9 @@ describe('BUG-1 · updateStreak — first session fix', () => {
     })
 
     act(() => {
-      useAnalyticsStore.getState().startSession('ex-1', 'Test', 'practice')
+      useAnalyticsStore
+        .getState()
+        .startSession({ exerciseId: 'ex-1', exerciseName: 'Test', mode: 'practice' })
       useAnalyticsStore.getState().endSession()
     })
 

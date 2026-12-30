@@ -35,7 +35,8 @@ export const OBSERVATION_TRANSLATIONS: Record<string, Partial<TranslatedObservat
   rhythm_early: {
     friendlyTitle: 'A bit early',
     friendlyDescription: 'You jumped into this note before the beat.',
-    remedyTip: 'Wait for the metronome click or follow the visual pulse before starting the stroke.',
+    remedyTip:
+      'Wait for the metronome click or follow the visual pulse before starting the stroke.',
   },
   vibrato_too_fast: {
     friendlyTitle: 'Nervous vibrato',
@@ -101,7 +102,8 @@ export function translateObservation(obs: Observation): TranslatedObservation {
 
   return {
     ...obs,
-    friendlyTitle: translation.friendlyTitle || obs.type.charAt(0).toUpperCase() + obs.type.slice(1),
+    friendlyTitle:
+      translation.friendlyTitle || obs.type.charAt(0).toUpperCase() + obs.type.slice(1),
     friendlyDescription: translation.friendlyDescription || obs.message,
     remedyTip: translation.remedyTip || obs.tip,
     visualAidUrl: translation.visualAidUrl,

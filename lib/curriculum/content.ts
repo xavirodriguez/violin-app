@@ -10,17 +10,28 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
     isCompleted: false,
     prerequisites: [],
     learningObjectives: [
-      { id: 'steady-bow', label: 'Steady Bow Stroke', metrics: ['pitchStability'], masteryThreshold: 0.8 },
-      { id: 'string-identification', label: 'String Identification', metrics: ['accuracy'], masteryThreshold: 0.9 }
+      {
+        id: 'steady-bow',
+        label: 'Steady Bow Stroke',
+        metrics: ['pitchStability'],
+        masteryThreshold: 0.8,
+      },
+      {
+        id: 'string-identification',
+        label: 'String Identification',
+        metrics: ['accuracy'],
+        masteryThreshold: 0.9,
+      },
     ],
     whyThisMatters: {
       title: 'The Foundation of Sound',
-      description: 'Open strings allow you to focus entirely on your bow hand. A beautiful violin sound starts here.',
+      description:
+        'Open strings allow you to focus entirely on your bow hand. A beautiful violin sound starts here.',
       tips: [
         'Keep the bow parallel to the bridge.',
         'Use the middle of the bow for best control.',
-        'Listen for a clear, ringing tone without scratching.'
-      ]
+        'Listen for a clear, ringing tone without scratching.',
+      ],
     },
     lessons: [
       {
@@ -30,7 +41,7 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'open-g-string',
         isUnlocked: true,
         isCompleted: false,
-        order: 1
+        order: 1,
       },
       {
         id: 'lesson-d-string',
@@ -39,7 +50,7 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'open-d-string',
         isUnlocked: true,
         isCompleted: false,
-        order: 2
+        order: 2,
       },
       {
         id: 'lesson-a-string',
@@ -48,7 +59,7 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'open-a-string',
         isUnlocked: true,
         isCompleted: false,
-        order: 3
+        order: 3,
       },
       {
         id: 'lesson-e-string',
@@ -57,9 +68,9 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'open-e-string',
         isUnlocked: true,
         isCompleted: false,
-        order: 4
-      }
-    ]
+        order: 4,
+      },
+    ],
   },
   {
     id: 'unit-1-tetrachords',
@@ -70,17 +81,28 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
     isCompleted: false,
     prerequisites: ['unit-0-foundations'],
     learningObjectives: [
-      { id: 'finger-spacing', label: 'Finger Spacing (0-1-2-3)', metrics: ['intonation'], masteryThreshold: 0.8 },
-      { id: 'left-hand-stability', label: 'Left Hand Stability', metrics: ['pitchStability'], masteryThreshold: 0.75 }
+      {
+        id: 'finger-spacing',
+        label: 'Finger Spacing (0-1-2-3)',
+        metrics: ['intonation'],
+        masteryThreshold: 0.8,
+      },
+      {
+        id: 'left-hand-stability',
+        label: 'Left Hand Stability',
+        metrics: ['pitchStability'],
+        masteryThreshold: 0.75,
+      },
     ],
     whyThisMatters: {
       title: 'Mapping the Fingerboard',
-      description: 'Tetrachords are the building blocks of scales. Mastering this 4-note pattern unlocks the whole instrument.',
+      description:
+        'Tetrachords are the building blocks of scales. Mastering this 4-note pattern unlocks the whole instrument.',
       tips: [
         'Keep your fingers curved and tall.',
         'Place the tip of the finger, not the pad.',
-        'Ensure your thumb is relaxed behind the neck.'
-      ]
+        'Ensure your thumb is relaxed behind the neck.',
+      ],
     },
     lessons: [
       {
@@ -90,7 +112,7 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'g-major-tetrachord-lower',
         isUnlocked: true,
         isCompleted: false,
-        order: 1
+        order: 1,
       },
       {
         id: 'lesson-d-tetrachord',
@@ -99,9 +121,9 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'd-major-tetrachord-lower',
         isUnlocked: true,
         isCompleted: false,
-        order: 2
-      }
-    ]
+        order: 2,
+      },
+    ],
   },
   {
     id: 'unit-2-scales-basic',
@@ -112,17 +134,23 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
     isCompleted: false,
     prerequisites: ['unit-1-tetrachords'],
     learningObjectives: [
-      { id: 'string-crossing', label: 'Smooth String Crossings', metrics: ['transitionQuality'], masteryThreshold: 0.7 },
-      { id: 'scale-fluency', label: 'Scale Fluency', metrics: ['rhythm'], masteryThreshold: 0.8 }
+      {
+        id: 'string-crossing',
+        label: 'Smooth String Crossings',
+        metrics: ['transitionQuality'],
+        masteryThreshold: 0.7,
+      },
+      { id: 'scale-fluency', label: 'Scale Fluency', metrics: ['rhythm'], masteryThreshold: 0.8 },
     ],
     whyThisMatters: {
       title: 'The Secret to Virtuosity',
-      description: 'Every great violinist practices scales daily. They build the technical vocabulary needed for any piece of music.',
+      description:
+        'Every great violinist practices scales daily. They build the technical vocabulary needed for any piece of music.',
       tips: [
         'Prepare the bow for the next string in advance.',
         'Listen for the octave to be perfectly in tune.',
-        'Keep a steady tempo throughout.'
-      ]
+        'Keep a steady tempo throughout.',
+      ],
     },
     lessons: [
       {
@@ -132,7 +160,7 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'g-major-scale-one-octave',
         isUnlocked: true,
         isCompleted: false,
-        order: 1
+        order: 1,
       },
       {
         id: 'lesson-d-scale',
@@ -141,9 +169,9 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'd-major-scale-one-octave',
         isUnlocked: true,
         isCompleted: false,
-        order: 2
-      }
-    ]
+        order: 2,
+      },
+    ],
   },
   {
     id: 'unit-3-musicality',
@@ -154,17 +182,28 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
     isCompleted: false,
     prerequisites: ['unit-2-scales-basic'],
     learningObjectives: [
-      { id: 'phrase-shaping', label: 'Dynamic Shaping', metrics: ['volume'], masteryThreshold: 0.7 },
-      { id: 'intonation-context', label: 'Contextual Intonation', metrics: ['intonation'], masteryThreshold: 0.85 }
+      {
+        id: 'phrase-shaping',
+        label: 'Dynamic Shaping',
+        metrics: ['volume'],
+        masteryThreshold: 0.7,
+      },
+      {
+        id: 'intonation-context',
+        label: 'Contextual Intonation',
+        metrics: ['intonation'],
+        masteryThreshold: 0.85,
+      },
     ],
     whyThisMatters: {
       title: 'Speaking Through Your Instrument',
-      description: 'Music is a language. Phrasing is how we add punctuation and emotion to our playing.',
+      description:
+        'Music is a language. Phrasing is how we add punctuation and emotion to our playing.',
       tips: [
         'Think of a phrase like a spoken sentence.',
         'Use slightly more bow speed for the peak of the phrase.',
-        'Taper the volume at the end of musical thoughts.'
-      ]
+        'Taper the volume at the end of musical thoughts.',
+      ],
     },
     lessons: [
       {
@@ -174,9 +213,9 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'simple-melody-phrasing',
         isUnlocked: true,
         isCompleted: false,
-        order: 1
-      }
-    ]
+        order: 1,
+      },
+    ],
   },
   {
     id: 'unit-4-vibrato-intro',
@@ -187,17 +226,28 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
     isCompleted: false,
     prerequisites: ['unit-3-musicality'],
     learningObjectives: [
-      { id: 'vibrato-oscillation', label: 'Even Oscillation', metrics: ['vibrato'], masteryThreshold: 0.6 },
-      { id: 'vibrato-freedom', label: 'Left Hand Freedom', metrics: ['pitchStability'], masteryThreshold: 0.7 }
+      {
+        id: 'vibrato-oscillation',
+        label: 'Even Oscillation',
+        metrics: ['vibrato'],
+        masteryThreshold: 0.6,
+      },
+      {
+        id: 'vibrato-freedom',
+        label: 'Left Hand Freedom',
+        metrics: ['pitchStability'],
+        masteryThreshold: 0.7,
+      },
     ],
     whyThisMatters: {
       title: 'Adding Soul to the Sound',
-      description: 'Vibrato is one of the most distinctive elements of a violinists voice. It requires a relaxed and flexible hand.',
+      description:
+        'Vibrato is one of the most distinctive elements of a violinists voice. It requires a relaxed and flexible hand.',
       tips: [
         'Ensure your thumb is not gripping the neck.',
         'Start with slow, wide movements.',
-        'Practice the oscillation without the bow first.'
-      ]
+        'Practice the oscillation without the bow first.',
+      ],
     },
     lessons: [
       {
@@ -207,8 +257,8 @@ export const INITIAL_CURRICULUM: CurriculumUnit[] = [
         exerciseId: 'vibrato-foundation-exercise',
         isUnlocked: true,
         isCompleted: false,
-        order: 1
-      }
-    ]
-  }
+        order: 1,
+      },
+    ],
+  },
 ]

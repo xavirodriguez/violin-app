@@ -42,7 +42,9 @@ export function getDayName(date: Date, locale = 'es'): string {
 
 export function filterSessionsByDate(sessions: PracticeSession[], date: Date) {
   const targetDateString = date.toDateString()
-  return sessions.filter((session) => new Date(session.endTimeMs).toDateString() === targetDateString)
+  return sessions.filter(
+    (session) => new Date(session.endTimeMs).toDateString() === targetDateString,
+  )
 }
 
 export function calculateTotalMinutes(sessions: PracticeSession[]): number {

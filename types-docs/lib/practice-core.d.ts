@@ -5,24 +5,16 @@
  * Refactored for branded types and strict validation.
  */
 import type { Note as TargetNote } from '@/lib/domain/exercise';
-import type { DetectedNote, PracticeStatus, PracticeState, PracticeEvent, MatchHysteresis, LoopRegion } from '@/lib/domain/practice';
-export type { TargetNote, DetectedNote, PracticeStatus, PracticeState, PracticeEvent, MatchHysteresis, LoopRegion, };
+import type { DetectedNote, PracticeState, PracticeEvent } from '@/lib/domain/practice';
+export type { TargetNote, DetectedNote, PracticeState, PracticeEvent };
 /**
  * A valid note name in scientific pitch notation.
  *
  * @example "C4", "F#5", "Bb3"
- * @remarks Pattern: `^[A-G][#b]?[0-8]$`
  */
-export type NoteName = string & {
-    readonly __brand: unique symbol;
-};
+export type NoteName = string;
 /**
- * Type guard to validate note name format.
- *
- * @param name - The string to validate.
- *
- * @remarks
- * Throws `AppError` with code `NOTE_PARSING_FAILED` if invalid.
+ * Validates note name format.
  */
 export declare function assertValidNoteName(name: string): asserts name is NoteName;
 /**
@@ -62,24 +54,7 @@ export declare function formatPitchName(pitch: TargetNote['pitch']): NoteName;
 export declare function isMatch(params: {
     target: TargetNote | undefined;
     detected: DetectedNote | undefined;
-    tolerance?: number | MatchHysteresis;
-    matchStatus?: 'initial' | 'maintaining';
-}): boolean;
-/**
- * Entry point for entering the matched state.
- */
-export declare function isNewMatch(params: {
-    target: TargetNote | undefined;
-    detected: DetectedNote | undefined;
-    tolerance?: number | MatchHysteresis;
-}): boolean;
-/**
- * Entry point for maintaining the matched state.
- */
-export declare function isStillMatched(params: {
-    target: TargetNote | undefined;
-    detected: DetectedNote | undefined;
-    tolerance?: number | MatchHysteresis;
+    tolerance?: number;
 }): boolean;
 /**
  * The core reducer for the practice mode, handling all state transitions.

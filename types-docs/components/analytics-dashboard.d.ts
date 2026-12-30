@@ -1,8 +1,9 @@
+interface AnalyticsDashboardProps {
+    onOpenPractice?: () => void;
+}
 /**
- * AnalyticsDashboard
+ * Organized progress dashboard with clear sub-tabs (Overview, Roadmap, Achievements)
+ * to keep vertical scrolling manageable and avoid duplicate sections.
  */
-/**
- * Lean orchestration component for the analytics dashboard.
- * Refactored for Senior Software Craftsmanship compliance.
- */
-export declare function AnalyticsDashboard(): import("react/jsx-runtime").JSX.Element;
+export declare function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps): import("react/jsx-runtime").JSX.Element;
+export {};

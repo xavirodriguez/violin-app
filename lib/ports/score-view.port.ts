@@ -39,12 +39,3 @@ export interface ScoreViewPort {
    */
   getCursorPosition(): { x: number; y: number } | undefined
 }
-
-/**
- * Narrow interface for UI components that only need to display the score.
- */
-export interface ScoreViewDisplay {
-  readonly containerRef: import('react').RefObject<HTMLDivElement | null>
-  readonly isReady: boolean
-  readonly error: string | undefined
-}

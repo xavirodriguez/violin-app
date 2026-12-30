@@ -1,7 +1,7 @@
 /**
  * Utility functions for handling exercise data.
  */
-import type { NoteDuration, Pitch, PitchName, Exercise } from './types'
+import type { NoteDuration, Pitch, PitchName, Exercise } from '@/lib/domain/exercise'
 import { normalizeAccidental } from '../domain/musical-domain'
 import { ExerciseStats } from '@/lib/domain/practice'
 import { AppError, ERROR_CODES } from '../errors/app-error'

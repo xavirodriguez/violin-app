@@ -37,9 +37,7 @@ export function PracticeActiveView({
   return (
     <div
       className={
-        zenMode
-          ? 'grid grid-cols-1 gap-4'
-          : 'grid grid-cols-1 items-stretch gap-4 md:grid-cols-2'
+        zenMode ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 items-stretch gap-4 md:grid-cols-2'
       }
     >
       <Card className="flex min-h-[210px] flex-col justify-center p-5 md:p-6">

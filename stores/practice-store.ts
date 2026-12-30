@@ -1,23 +1,31 @@
 /**
  * PracticeStore
  *
- * Simplified version for MVP. Orchestrates the practice session using PracticeService.
+ * Orchestrates the practice session lifecycle, audio device binding, and analytics recording.
  */
 
 'use client'
 
 import { create } from 'zustand'
 import { allExercises } from '@/lib/exercises'
-import { type PracticeState, type PracticeEvent, reducePracticeEvent, formatPitchName } from '@/lib/practice-core'
+import {
+  type PracticeState,
+  type PracticeEvent,
+  reducePracticeEvent,
+  formatPitchName,
+} from '@/lib/practice-core'
 import { type PracticeUIEvent, type LoopRegion } from '@/lib/domain/practice'
 import { toAppError, AppError } from '@/lib/errors/app-error'
 import { audioManager } from '@/lib/infrastructure/audio-manager'
-import { practiceService } from '@/lib/practice/practice-service'
+import { practiceService, type PracticeStorePort } from '@/lib/practice/practice-service'
 import { validateExercise } from '@/lib/exercises/validation'
-import type { Exercise } from '@/lib/exercises/types'
+import type { Exercise } from '@/lib/domain/exercise'
 import { audioPlayerService } from '@/lib/audio/audio-player'
-import { useProgressStore } from './progress.store'
+import { FEEDBACK_CONFIGS, type FeedbackLevel } from '@/lib/user-preferences'
 import { useAnalyticsStore } from './analytics-store'
+import { usePreferencesStore } from './preferences-store'
+import { useCalibrationStore } from './calibration-store'
+import { useTunerStore } from './tuner-store'
 
 let countdownTimer: ReturnType<typeof setInterval> | undefined
 let countdownPending = false
@@ -30,13 +38,29 @@ function clearCountdownTimer() {
   }
 }
 
+function buildServicePort(get: () => PracticeStore): PracticeStorePort {
+  const store = get()
+  const noiseFloor = useCalibrationStore.getState().noiseFloor
+  const tunerThreshold = useTunerStore.getState().detectionThreshold
+  return {
+    practiceState: store.practiceState,
+    requiredHoldTime: store.requiredHoldTime,
+    centsTolerance: getEffectiveCentsTolerance(),
+    detectionThreshold: Math.max(0.003, Math.min(tunerThreshold, noiseFloor * 1.2)),
+    onPitchUpdate: (pitchHz, confidence) => {
+      useTunerStore.getState().updatePitch(pitchHz, confidence)
+    },
+    internalUpdate: store.internalUpdate,
+  }
+}
+
 function activateSession(
   analyser: AnalyserNode,
   get: () => PracticeStore,
   set: (partial: Partial<PracticeStore>) => void,
 ) {
   const sessionToken = Math.random().toString(36).substring(7)
-  practiceService.start(get)
+  practiceService.start(() => buildServicePort(get))
   const currentState = get().practiceState
   const newState = currentState ? reducePracticeEvent(currentState, { type: 'START' }) : undefined
   set({
@@ -57,7 +81,6 @@ function activateSession(
 }
 
 export interface PracticeStore {
-  // Core MVP State
   status: 'idle' | 'ready' | 'active' | 'error'
   exercise: Exercise | undefined
   practiceState: PracticeState | undefined
@@ -65,14 +88,12 @@ export interface PracticeStore {
   analyser: AnalyserNode | undefined
   sessionToken: string | undefined
 
-  // UI State
   countdown: number | null
   autoStartEnabled: boolean
   tempoConfig: { bpm: number; scale: number }
   loopRegion: LoopRegion | undefined
   requiredHoldTime: number
 
-  // Actions
   loadExercise: (exercise: Exercise) => void
   initialize: () => void
   start: () => Promise<void>
@@ -86,8 +107,7 @@ export interface PracticeStore {
   setTempoConfig: (config: { bpm: number; scale: number }) => void
   setCountdown: (val: number | null) => void
 
-  // Playback
-  playNote: (url: string) => void
+  playNote: (frequencyOrUrl: number | string) => void
   playReference: () => Promise<void>
   toggleMetronome: () => void
 }
@@ -95,8 +115,6 @@ export interface PracticeStore {
 /**
  * Creates a "safe" version of the Zustand `set` function that only applies
  * updates if the session token at the time of the update matches the current token.
- * This prevents race conditions where an old, async process updates the store
- * after a new session has already started.
  */
 export function createSafeSet(params: {
   set: (partial: Partial<PracticeStore>) => void
@@ -122,7 +140,6 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   analyser: undefined,
   sessionToken: undefined,
 
-  // UI
   countdown: null,
   autoStartEnabled: false,
   tempoConfig: { bpm: 60, scale: 1.0 },
@@ -132,8 +149,10 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   loadExercise: (exercise) => {
     try {
       const validated = validateExercise(exercise)
+      const indicatedBpm = validated.indicatedBpm ?? 60
       set({
         exercise: validated,
+        tempoConfig: { bpm: indicatedBpm, scale: 1.0 },
         practiceState: {
           status: 'idle',
           exercise: validated,
@@ -165,7 +184,8 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   start: async () => {
     clearCountdownTimer()
     try {
-      const resources = await audioManager.initialize()
+      const deviceId = useTunerStore.getState().deviceId
+      const resources = await audioManager.initialize(deviceId)
       activateSession(resources.analyser, get, set)
     } catch (err) {
       const appError = toAppError(err)
@@ -190,7 +210,8 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
     countdownPending = true
 
     try {
-      const resources = await audioManager.initialize()
+      const deviceId = useTunerStore.getState().deviceId
+      const resources = await audioManager.initialize(deviceId)
       if (!countdownPending) {
         await audioManager.cleanup()
         return
@@ -232,14 +253,15 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
     if (useAnalyticsStore.getState().currentSession) {
       useAnalyticsStore.setState({ currentSession: undefined })
     }
+    const currentPracticeState = get().practiceState
     set({
       status: 'ready',
       analyser: undefined,
       sessionToken: undefined,
       countdown: null,
-      practiceState: get().practiceState
+      practiceState: currentPracticeState
         ? {
-            ...get().practiceState!,
+            ...currentPracticeState,
             status: 'idle',
             holdDuration: 0,
           }
@@ -249,7 +271,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
 
   reset: () => {
     clearCountdownTimer()
-    get().stop()
+    void get().stop()
     set({
       status: 'idle',
       exercise: undefined,
@@ -298,16 +320,16 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   setTempoConfig: (config) => set({ tempoConfig: config }),
   setCountdown: (val: number | null) => set({ countdown: val }),
 
-  playNote: (_url) => {
-    // In MVP, we might just play a fixed frequency if URL is not ready
-    audioPlayerService.playNote(440)
+  playNote: (frequencyOrUrl) => {
+    const freq = typeof frequencyOrUrl === 'number' ? frequencyOrUrl : 440
+    void audioPlayerService.playNote(freq)
   },
   playReference: async () => {
-    const { exercise } = get()
-    if (!exercise?.referenceAudioUrl) return
+    const { exercise, tempoConfig } = get()
+    if (!exercise) return
 
     try {
-      await audioPlayerService.playReference(exercise.referenceAudioUrl)
+      await audioPlayerService.playExerciseSequence(exercise, { bpm: tempoConfig.bpm })
     } catch (err) {
       console.error('[PracticeStore] Failed to play reference:', err)
     }
@@ -334,7 +356,7 @@ export const useDerivedPracticeState = () => {
 
   return {
     status: practiceState.status,
-    progress: (practiceState.currentIndex / totalNotes) * 100,
+    progress: totalNotes > 0 ? (practiceState.currentIndex / totalNotes) * 100 : 0,
     currentNoteIndex: practiceState.currentIndex,
     totalNotes,
     targetNote: currentNote,
@@ -344,22 +366,41 @@ export const useDerivedPracticeState = () => {
 }
 
 /**
- * Calculates the allowed cents deviation based on the user's intonation skill.
+ * Calculates the allowed cents deviation based on the user's persisted intonation skill.
  *
  * @remarks
  * Uses a linear mapping from skill (0-100) to tolerance (35-10 cents),
- * but enforces a floor of 15 cents for the MVP.
+ * enforcing a floor of 15 cents.
  */
-export function calculateCentsTolerance(): number {
-  const progress = useProgressStore.getState()
-  const skill = progress.intonationSkill ?? 0
+export function calculateCentsTolerance(skillOverride?: number): number {
+  const skill = skillOverride ?? useAnalyticsStore.getState().progress?.intonationSkill ?? 0
 
   const baseTolerance = 35
-  const maxBonus = 25 // can reach 10 cents at 100 skill
+  const maxBonus = 25
   const floor = 15
 
   const calculated = Math.round(baseTolerance - (skill / 100) * maxBonus)
   return Math.max(floor, calculated)
+}
+
+/**
+ * Combines skill-derived cents tolerance with the user's chosen pedagogical feedback level.
+ */
+export function getEffectiveCentsTolerance(
+  feedbackLevel?: FeedbackLevel,
+  skillOverride?: number,
+): number {
+  const level = feedbackLevel ?? usePreferencesStore.getState().feedbackLevel ?? 'beginner'
+  const levelTolerance = FEEDBACK_CONFIGS[level].centsTolerance
+  const skillTolerance = calculateCentsTolerance(skillOverride)
+
+  if (level === 'advanced') {
+    return Math.min(skillTolerance, levelTolerance)
+  }
+  if (level === 'intermediate') {
+    return Math.min(skillTolerance, levelTolerance)
+  }
+  return Math.min(skillTolerance, Math.max(levelTolerance, 20))
 }
 
 function recordAnalyticsForEvent(practiceState: PracticeState, event: PracticeEvent): void {
@@ -373,8 +414,9 @@ function recordAnalyticsForEvent(practiceState: PracticeState, event: PracticeEv
     const target = practiceState.exercise.notes[practiceState.currentIndex]
     if (!target) return
     const targetPitch = formatPitchName(target.pitch)
+    const tolerance = getEffectiveCentsTolerance()
     const wasInTune =
-      event.payload.pitch === targetPitch && Math.abs(event.payload.cents) < 20
+      event.payload.pitch === targetPitch && Math.abs(event.payload.cents) <= tolerance
     analyticsState.recordNoteAttempt({
       noteIndex: practiceState.currentIndex,
       targetPitch,
@@ -385,13 +427,12 @@ function recordAnalyticsForEvent(practiceState: PracticeState, event: PracticeEv
     analyticsState.recordNoteCompletion({
       noteIndex: practiceState.currentIndex,
       timeToCompleteMs: practiceState.holdDuration,
+      technique: event.payload?.technique,
     })
   }
 }
 
-function handlePracticeCompleted(
-  set: (partial: Partial<PracticeStore>) => void,
-): void {
+function handlePracticeCompleted(set: (partial: Partial<PracticeStore>) => void): void {
   clearCountdownTimer()
   practiceService.stop()
   void audioManager.cleanup().catch(() => {})

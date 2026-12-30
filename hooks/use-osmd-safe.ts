@@ -34,6 +34,11 @@ export function useOSMDSafe(
   const containerRef = useRef<HTMLDivElement>(null)
   const osmdRef = useRef<OpenSheetMusicDisplay | undefined>(undefined)
   const loadTokenRef = useRef(0)
+  const serializedOptions = JSON.stringify(options)
+  const stableOptions = useMemo<IOSMDOptions | undefined>(
+    () => (serializedOptions ? (JSON.parse(serializedOptions) as IOSMDOptions) : undefined),
+    [serializedOptions],
+  )
 
   useEffect(() => {
     let isMounted = true
@@ -54,7 +59,7 @@ export function useOSMDSafe(
           drawTitle: false,
           followCursor: true,
           disableCursor: false,
-          ...options,
+          ...stableOptions,
         })
 
         await osmd.load(musicXML)
@@ -94,7 +99,7 @@ export function useOSMDSafe(
     return () => {
       isMounted = false
     }
-  }, [musicXML, JSON.stringify(options)])
+  }, [musicXML, stableOptions])
 
   useEffect(() => {
     return () => {

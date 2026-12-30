@@ -5,7 +5,7 @@
  * processes them to generate MusicXML, and exports the final collection.
  */
 
-import type { Exercise, ExerciseData } from './types'
+import type { Exercise, ExerciseData } from '@/lib/domain/exercise'
 import { generateMusicXML } from './musicxml-builder'
 import { openStringsExercises } from './categories/open-strings'
 import { rhythmExercises } from './categories/rhythm'

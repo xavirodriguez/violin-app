@@ -102,7 +102,8 @@ function WaitingState({
           🎻
         </div>
         <div className="text-muted-foreground text-2xl font-medium">
-          {copy.playTarget} <span className="text-foreground font-mono font-bold">{targetNote}</span>
+          {copy.playTarget}{' '}
+          <span className="text-foreground font-mono font-bold">{targetNote}</span>
         </div>
       </div>
     )
@@ -140,11 +141,7 @@ function ActiveFeedback(props: {
 
   if (!isCorrectNote) {
     return (
-      <WrongNoteFeedback
-        detectedNote={detectedPitchName!}
-        targetNote={targetNote}
-        copy={copy}
-      />
+      <WrongNoteFeedback detectedNote={detectedPitchName!} targetNote={targetNote} copy={copy} />
     )
   }
 
@@ -195,7 +192,7 @@ function PerfectFeedback({
           </svg>
         </div>
       )}
-      <div className="text-3xl font-bold text-[var(--pitch-perfect)] text-balance">
+      <div className="text-3xl font-bold text-balance text-[var(--pitch-perfect)]">
         {copy.perfect}
       </div>
     </div>
@@ -237,11 +234,12 @@ function WrongNoteFeedback({
         className="mx-auto mb-3 h-20 w-20 text-[var(--pitch-close-flat)]"
         aria-hidden="true"
       />
-      <div className="mb-2 text-2xl font-bold text-[var(--pitch-close-flat)] text-balance">
+      <div className="mb-2 text-2xl font-bold text-balance text-[var(--pitch-close-flat)]">
         {copy.wrongNote}
       </div>
       <div className="text-muted-foreground text-base">
-        {copy.playing}: <span className="text-foreground font-mono font-semibold">{detectedNote}</span>
+        {copy.playing}:{' '}
+        <span className="text-foreground font-mono font-semibold">{detectedNote}</span>
       </div>
       <div className="text-muted-foreground text-base">
         {copy.needed}: <span className="text-foreground font-mono font-semibold">{targetNote}</span>

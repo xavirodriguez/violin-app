@@ -1,4 +1,3 @@
-/* global module */
 /** @remarks Configuration for dependency-cruiser */
 module.exports = {
   forbidden: [
@@ -7,8 +6,22 @@ module.exports = {
       comment:
         'The domain (lib) cannot depend on React, Next.js, Zustand, or other UI/framework packages.',
       severity: 'error',
-      from: { path: '^lib' },
+      from: { path: '^lib', pathNot: '\\.test\\.tsx?$' },
       to: { path: '(react|next|zustand|opensheetmusicdisplay|@radix-ui)' },
+    },
+    {
+      name: 'no-domain-depends-on-state-or-ui',
+      comment: 'The domain (lib) cannot import from stores, hooks, components, or app layers.',
+      severity: 'error',
+      from: { path: '^lib', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^(stores|hooks|components|app)' },
+    },
+    {
+      name: 'no-stores-depend-on-ui',
+      comment: 'State stores cannot import from hooks, components, or app layers.',
+      severity: 'error',
+      from: { path: '^stores', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^(hooks|components|app)' },
     },
     {
       name: 'no-components-depend-on-app',
@@ -19,8 +32,8 @@ module.exports = {
     },
     {
       name: 'no-hooks-depend-on-app-or-components',
-      comment: 'Hooks should not import from app or component directories.',
-      severity: 'warn',
+      comment: 'Hooks must not import from app or component directories.',
+      severity: 'error',
       from: { path: '^hooks' },
       to: { path: '(^app|^components)' },
     },

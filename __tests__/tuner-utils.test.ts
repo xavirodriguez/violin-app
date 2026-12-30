@@ -15,8 +15,12 @@ describe('getTunerFeedbackMessage', () => {
   })
 
   it('returns weakSignal message when confidence is medium', () => {
-    expect(getTunerFeedbackMessage(0, 0.7, 'en', thresholds)).toBe('Weak signal. Play louder or move closer.')
-    expect(getTunerFeedbackMessage(0, 0.7, 'es', thresholds)).toBe('Señal débil. Toca más fuerte o acércate al micrófono.')
+    expect(getTunerFeedbackMessage(0, 0.7, 'en', thresholds)).toBe(
+      'Weak signal. Play louder or move closer.',
+    )
+    expect(getTunerFeedbackMessage(0, 0.7, 'es', thresholds)).toBe(
+      'Señal débil. Toca más fuerte o acércate al micrófono.',
+    )
   })
 
   it('returns inTune message when cents are within bitLow/bitHigh', () => {

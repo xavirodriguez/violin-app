@@ -15,23 +15,23 @@ export function PrecisionHeatmap({
   exerciseId,
   scoreView,
   containerRef,
-  applyHeatmap
+  applyHeatmap,
 }: PrecisionHeatmapProps) {
   const { getSessionHistory } = useAnalyticsStore()
   const [measurePrecision, setMeasurePrecision] = useState<Record<number, number>>({})
 
   useEffect(() => {
-    const history = getSessionHistory(30).filter(s => s.exerciseId === exerciseId)
+    const history = getSessionHistory(30).filter((s) => s.exerciseId === exerciseId)
     if (history.length === 0) return
 
     // Heuristic: aggregate note results by their index and then map to measures
     // Since we don't have direct note-to-measure mapping in domain,
     // we'll assume OSMD can help us highlight.
     // For MVP E-03: we calculate per-note precision and let OSMD handle visual grouping if possible.
-    const noteStats: Record<number, { sum: number, count: number }> = {}
+    const noteStats: Record<number, { sum: number; count: number }> = {}
 
-    history.forEach(session => {
-      session.noteResults.forEach(result => {
+    history.forEach((session) => {
+      session.noteResults.forEach((result) => {
         if (!noteStats[result.noteIndex]) noteStats[result.noteIndex] = { sum: 0, count: 0 }
         noteStats[result.noteIndex].sum += result.wasInTune ? 1 : 0
         noteStats[result.noteIndex].count += 1
@@ -46,7 +46,8 @@ export function PrecisionHeatmap({
   }, [exerciseId, getSessionHistory])
 
   useEffect(() => {
-    if (!scoreView.isReady || !containerRef.current || Object.keys(measurePrecision).length === 0) return
+    if (!scoreView.isReady || !containerRef.current || Object.keys(measurePrecision).length === 0)
+      return
 
     applyHeatmap(measurePrecision)
   }, [measurePrecision, scoreView, containerRef, applyHeatmap])

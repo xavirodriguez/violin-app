@@ -9,10 +9,9 @@ export type {
   LivePracticeSession,
   CompletedPracticeSession,
   PersistedPracticeSession,
-  NoteTechniqueSummary,
 } from './practice-session'
 
-export { summarizeTechnique, toPersistedSession } from './practice-session'
+export { toPersistedSession } from './practice-session'
 
 /**
  * Represents a note detected from the user's microphone input.
@@ -96,14 +95,6 @@ export interface Achievement {
 }
 
 /**
- * Defines the tolerance boundaries for matching a note.
- */
-export interface MatchHysteresis {
-  enter: number
-  exit: number
-}
-
-/**
  * Represents a region of the exercise selected for looping.
  */
 export interface LoopRegion {
@@ -139,10 +130,3 @@ export type PracticeUIEvent =
   | { type: 'LOAD_EXERCISE'; payload: { exercise: Exercise } }
   | { type: 'UPDATE_METRONOME'; payload: Partial<MetronomeConfig> }
   | { type: 'UPDATE_LOOP_REGION'; payload: Partial<LoopRegion> }
-
-/**
- * Re-exporting pure functions from practice-core to domain for consolidation
- * while keeping practice-core as the implementation source.
- */
-export { formatPitchName, isMatch, reducePracticeEvent } from '../practice-core'
-export { MusicalNote, assertValidNoteName } from '../practice-core'

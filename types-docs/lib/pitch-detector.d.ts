@@ -147,7 +147,7 @@ export declare class PitchDetector {
     /**
      * Updates the maximum frequency threshold for pitch detection.
      *
-     * @param maxHz - Maximum frequency in Hz (must be \> MIN_FREQUENCY and \<= 20000)
+     * @param maxHz - Maximum frequency in Hz (must be greater than MIN_FREQUENCY and less than or equal to 20000)
      * @throws AppError - CODE: DATA_VALIDATION_ERROR if out of valid range
      *
      * @example
@@ -159,7 +159,7 @@ export declare class PitchDetector {
     /**
      * Updates the minimum frequency threshold for pitch detection.
      *
-     * @param minHz - Minimum frequency in Hz (must be > 20 and < MAX_FREQUENCY)
+     * @param minHz - Minimum frequency in Hz (must be greater than 20 and less than MAX_FREQUENCY)
      * @throws AppError - CODE: DATA_VALIDATION_ERROR if out of valid range
      */
     setMinFrequency(minHz: number): void;
@@ -213,17 +213,6 @@ export declare class PitchDetector {
      */
     detectZeroCrossing(buffer: Float32Array): number;
 }
-/**
- * Helper function to create a PitchDetector from a Web Audio API `AudioContext`.
- *
- * @remarks
- * This is a convenience factory function that extracts the correct sample rate from
- * the audio context, ensuring the `PitchDetector` is properly configured.
- *
- * @param audioContext - The `AudioContext` of the current audio pipeline.
- * @returns A new, correctly configured `PitchDetector` instance.
- */
-export declare function createPitchDetectorFromContext(audioContext: AudioContext): PitchDetector;
 /**
  * Factory function to create a PitchDetector instance based on difficulty.
  *

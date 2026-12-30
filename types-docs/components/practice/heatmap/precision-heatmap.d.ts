@@ -6,5 +6,5 @@ interface PrecisionHeatmapProps {
     containerRef: React.RefObject<HTMLDivElement | null>;
     applyHeatmap: (precisionMap: Record<number, number>) => void;
 }
-export declare function PrecisionHeatmap({ exerciseId, scoreView, containerRef, applyHeatmap }: PrecisionHeatmapProps): null;
+export declare function PrecisionHeatmap({ exerciseId, scoreView, containerRef, applyHeatmap, }: PrecisionHeatmapProps): null;
 export {};

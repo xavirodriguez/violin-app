@@ -102,23 +102,13 @@ describe('PracticeFeedback', () => {
 
   it('hides technical cents details by default for beginners and shows them when toggled', () => {
     const { rerender } = render(
-      <PracticeFeedback
-        targetNote="A4"
-        detectedPitchName="A4"
-        centsOff={12}
-        status="listening"
-      />,
+      <PracticeFeedback targetNote="A4" detectedPitchName="A4" centsOff={12} status="listening" />,
     )
     expect(screen.queryByText('Deviation')).toBeNull()
 
     usePreferencesStore.getState().toggleTechnicalDetails()
     rerender(
-      <PracticeFeedback
-        targetNote="A4"
-        detectedPitchName="A4"
-        centsOff={12}
-        status="listening"
-      />,
+      <PracticeFeedback targetNote="A4" detectedPitchName="A4" centsOff={12} status="listening" />,
     )
     expect(screen.getByText('Deviation')).toBeDefined()
   })

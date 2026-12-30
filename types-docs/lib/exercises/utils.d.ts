@@ -1,7 +1,7 @@
 /**
  * Utility functions for handling exercise data.
  */
-import type { NoteDuration, Pitch, Exercise } from './types';
+import type { NoteDuration, Pitch, Exercise } from '@/lib/domain/exercise';
 import { ExerciseStats } from '@/lib/domain/practice';
 /**
  * Calculates the duration of a note in milliseconds based on BPM.

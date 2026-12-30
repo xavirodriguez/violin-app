@@ -7,7 +7,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { MusicalNote, assertValidNoteName } from '@/lib/domain/practice'
+import { MusicalNote, assertValidNoteName } from '@/lib/practice-core'
 import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
 import { clamp } from '@/lib/ui-utils'

@@ -1,4 +1,4 @@
-import { Exercise } from './types';
+import type { Exercise } from '@/lib/domain/exercise';
 /**
  * Validates an exercise for semantic correctness.
  * Throws AppError if validation fails.

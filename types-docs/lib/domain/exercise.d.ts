@@ -1,6 +1,7 @@
 import type { CanonicalAccidental } from '@/lib/domain/musical-domain';
 import type { AppError } from '@/lib/errors/app-error';
 import type { PitchDetector } from '@/lib/pitch-detector';
+import type { ExerciseAudioMap } from './audio';
 /**
  * Represents the base name of a musical pitch (the white keys on a piano).
  *
@@ -156,6 +157,10 @@ export interface ExerciseData {
     };
     /** Indicated tempo for the exercise in BPM. */
     indicatedBpm?: number;
+    /** Optional URL to a reference audio recording of the full exercise. */
+    referenceAudioUrl?: string;
+    /** Optional mapping of individual note timestamps within the reference audio. */
+    audioReferenceMap?: ExerciseAudioMap;
 }
 /**
  * A fully-realized exercise including its visual MusicXML representation.

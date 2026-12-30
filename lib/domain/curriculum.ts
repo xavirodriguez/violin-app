@@ -47,13 +47,3 @@ export interface LessonContent {
   videoUrl?: string
   tips: string[]
 }
-
-/**
- * Represents an event triggered by user performance to provide feedback.
- */
-export interface FeedbackEvent {
-  type: 'success' | 'warning' | 'info'
-  message: string
-  context: 'intonation' | 'rhythm' | 'technique'
-  timestamp: number
-}

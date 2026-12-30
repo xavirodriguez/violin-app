@@ -8,7 +8,7 @@
  * bowing technique and ear training without the complexity of left-hand fingering.
  */
 
-import type { ExerciseData } from '../types'
+import type { ExerciseData } from '@/lib/domain/exercise'
 import { parsePitch } from '../utils'
 
 /** Shared metadata for all open string exercises. @internal */
@@ -75,11 +75,35 @@ export const openStringsExercises: ExerciseData[] = [
       exerciseId: 'open-a-string',
       audioUrl: 'https://cdn.violinmentor.com/audio/open-a-string.mp3',
       noteTimestamps: [
-        { noteIndex: 0, startMs: 0, endMs: 1000, pitch: 'A4', sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3' },
-        { noteIndex: 1, startMs: 1000, endMs: 2000, pitch: 'A4', sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3' },
-        { noteIndex: 2, startMs: 2000, endMs: 3000, pitch: 'A4', sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3' },
-        { noteIndex: 3, startMs: 3000, endMs: 4000, pitch: 'A4', sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3' },
-      ]
+        {
+          noteIndex: 0,
+          startMs: 0,
+          endMs: 1000,
+          pitch: 'A4',
+          sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3',
+        },
+        {
+          noteIndex: 1,
+          startMs: 1000,
+          endMs: 2000,
+          pitch: 'A4',
+          sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3',
+        },
+        {
+          noteIndex: 2,
+          startMs: 2000,
+          endMs: 3000,
+          pitch: 'A4',
+          sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3',
+        },
+        {
+          noteIndex: 3,
+          startMs: 3000,
+          endMs: 4000,
+          pitch: 'A4',
+          sampleUrl: 'https://cdn.violinmentor.com/audio/samples/a4.mp3',
+        },
+      ],
     },
     notes: [
       { pitch: parsePitch('A4'), duration: 4 },

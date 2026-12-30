@@ -5,7 +5,7 @@
     "target": "ES6",
     "skipLibCheck": true,
     "strict": true,
-    "noEmit": false,
+    "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -13,9 +13,6 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "declarationDir": "types-docs",
     "rootDir": ".",
     "plugins": [
       {
@@ -33,5 +30,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "types-docs", "**/*.test.ts"]
+  "exclude": ["node_modules", "types-docs"]
 }

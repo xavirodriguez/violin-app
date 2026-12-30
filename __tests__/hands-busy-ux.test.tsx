@@ -4,7 +4,7 @@ import { usePracticeStore } from '@/stores/practice-store'
 import { useAnalyticsStore } from '@/stores/analytics-store'
 import { usePracticeShortcuts } from '@/hooks/use-practice-shortcuts'
 import { audioManager } from '@/lib/infrastructure/audio-manager'
-import type { Exercise } from '@/lib/exercises/types'
+import type { Exercise } from '@/lib/domain/exercise'
 
 vi.mock('@/lib/infrastructure/audio-manager', () => ({
   audioManager: {

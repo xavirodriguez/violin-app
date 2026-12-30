@@ -59,7 +59,7 @@ export function getRecommendedExercise(params: {
   // Default fallback
   return {
     ...filtered[0],
-    recommendationReason: 'Continue your journey with the next exercise in the library.'
+    recommendationReason: 'Continue your journey with the next exercise in the library.',
   }
 }
 
@@ -75,7 +75,9 @@ function filterExercisesByDifficulty(params: {
   return filtered
 }
 
-function findFirstValidRecommendation(params: RecommendationParams): ExerciseRecommendation | undefined {
+function findFirstValidRecommendation(
+  params: RecommendationParams,
+): ExerciseRecommendation | undefined {
   const recommendation =
     getPersistenceRecommendation(params) ||
     getReviewRecommendation(params) ||
@@ -92,7 +94,9 @@ interface RecommendationParams {
   difficultyFilter?: string
 }
 
-function getPersistenceRecommendation(params: RecommendationParams): ExerciseRecommendation | undefined {
+function getPersistenceRecommendation(
+  params: RecommendationParams,
+): ExerciseRecommendation | undefined {
   const { exercises, userProgress, lastPlayedId } = params
   if (!lastPlayedId) return undefined
 
@@ -105,7 +109,7 @@ function getPersistenceRecommendation(params: RecommendationParams): ExerciseRec
 
   return {
     ...ex,
-    recommendationReason: 'Build muscle memory by repeating your last attempt.'
+    recommendationReason: 'Build muscle memory by repeating your last attempt.',
   }
 }
 
@@ -120,14 +124,14 @@ function getReviewRecommendation(params: RecommendationParams): ExerciseRecommen
   if (exercise.difficulty === 'Beginner') {
     return {
       ...exercise,
-      recommendationReason: 'Reinforce fundamentals to improve your accuracy.'
+      recommendationReason: 'Reinforce fundamentals to improve your accuracy.',
     }
   }
 
   const easier = getEasierAlternative(exercises, exercise)
   return {
     ...easier,
-    recommendationReason: 'Focus on core techniques with a simpler exercise.'
+    recommendationReason: 'Focus on core techniques with a simpler exercise.',
   }
 }
 
@@ -151,7 +155,9 @@ function getEasierAlternative(exercises: Exercise[], exercise: Exercise): Exerci
   return alternative || exercise
 }
 
-function getProgressionDiscoveryRecommendation(params: RecommendationParams): ExerciseRecommendation | undefined {
+function getProgressionDiscoveryRecommendation(
+  params: RecommendationParams,
+): ExerciseRecommendation | undefined {
   const { exercises, userProgress, difficultyFilter } = params
   const isSpecific = !!difficultyFilter && difficultyFilter !== 'all'
 
@@ -171,7 +177,7 @@ function getProgressionDiscoveryRecommendation(params: RecommendationParams): Ex
 
   return {
     ...ex,
-    recommendationReason: 'Advance your skills with a new challenge.'
+    recommendationReason: 'Advance your skills with a new challenge.',
   }
 }
 
@@ -220,7 +226,9 @@ function isDifficultyCompleted(params: {
   return isCompleted
 }
 
-function getSpacedRepetitionRecommendation(params: RecommendationParams): ExerciseRecommendation | undefined {
+function getSpacedRepetitionRecommendation(
+  params: RecommendationParams,
+): ExerciseRecommendation | undefined {
   const { exercises, userProgress } = params
   const now = Date.now()
 
@@ -233,7 +241,7 @@ function getSpacedRepetitionRecommendation(params: RecommendationParams): Exerci
 
   return {
     ...ex,
-    recommendationReason: 'Keep your technique fresh with a quick review.'
+    recommendationReason: 'Keep your technique fresh with a quick review.',
   }
 }
 

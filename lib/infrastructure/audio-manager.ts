@@ -55,7 +55,7 @@ export class AudioManager {
    */
   async initialize(
     deviceId?: string,
-    options: { autoGainControl?: boolean } = {}
+    options: { autoGainControl?: boolean } = {},
   ): Promise<AudioResources> {
     const operation = (async () => {
       await this.operationQueue.catch(() => {})
@@ -166,7 +166,7 @@ export class AudioManager {
    */
   async calibrateNoiseFloor(durationMs = 1000): Promise<number> {
     if (!this.isActive() || !this.analyser) {
-       throw new Error('AudioManager not active')
+      throw new Error('AudioManager not active')
     }
 
     const dataArray = new Float32Array(this.analyser.fftSize)
@@ -196,7 +196,7 @@ export class AudioManager {
 
   private async acquireMicStream(
     deviceId?: string,
-    options: { autoGainControl?: boolean } = {}
+    options: { autoGainControl?: boolean } = {},
   ): Promise<MediaStream> {
     const constraints = this.getAudioConstraints(deviceId, options)
     const stream = await navigator.mediaDevices.getUserMedia(constraints)
@@ -209,7 +209,7 @@ export class AudioManager {
 
   private getAudioConstraints(
     deviceId?: string,
-    options: { autoGainControl?: boolean } = {}
+    options: { autoGainControl?: boolean } = {},
   ): MediaStreamConstraints {
     const config = {
       echoCancellation: false,

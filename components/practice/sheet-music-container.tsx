@@ -71,7 +71,10 @@ export function SheetMusicContainer(props: SheetMusicContainerProps) {
           {showHeatmapToggle && (
             <div className="flex items-center space-x-2">
               <Switch id="heatmap-mode" checked={showHeatmap} onCheckedChange={setShowHeatmap} />
-              <Label htmlFor="heatmap-mode" className="text-muted-foreground cursor-pointer text-xs">
+              <Label
+                htmlFor="heatmap-mode"
+                className="text-muted-foreground cursor-pointer text-xs"
+              >
                 {copy.heatmapLabel}
               </Label>
               {showHeatmap && <HeatmapLegend copy={copy} />}
@@ -142,7 +145,10 @@ function SheetMusicScrollArea(props: SheetMusicContainerProps & { showHeatmap: b
     centsTolerance,
   })
   const shouldApplyHeatmap =
-    practiceState && osmd.applyHeatmap && showHeatmap && (status === 'idle' || status === 'completed')
+    practiceState &&
+    osmd.applyHeatmap &&
+    showHeatmap &&
+    (status === 'idle' || status === 'completed')
 
   return (
     <div

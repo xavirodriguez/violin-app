@@ -121,7 +121,7 @@ export default function Home() {
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <Music className="text-primary h-5 w-5" aria-hidden="true" />
-                  <h1 className="text-foreground text-base font-bold tracking-tight whitespace-nowrap text-balance">
+                  <h1 className="text-foreground text-base font-bold tracking-tight text-balance whitespace-nowrap">
                     Violin Studio
                   </h1>
                 </div>

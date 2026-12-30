@@ -12,7 +12,7 @@
  * of rhythmic divisions.
  */
 
-import type { ExerciseData, Note, Pitch } from './types'
+import type { ExerciseData, Note, Pitch } from '@/lib/domain/exercise'
 
 /**
  * Mapping of rhythmic durations to MusicXML division values.

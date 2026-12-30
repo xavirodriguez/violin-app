@@ -1,14 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { NoteTechnique } from '../lib/technique-types'
+import type { NoteTechnique } from '@/lib/technique-types'
 import {
-  NoteResult,
-  PracticeSession,
-  LivePracticeSession,
-  CompletedPracticeSession,
-  PersistedPracticeSession,
-  ExerciseStats,
-  Achievement,
+  type Achievement,
+  type CompletedPracticeSession,
+  type ExerciseStats,
+  type LivePracticeSession,
+  type NoteResult,
+  type PersistedPracticeSession,
   toPersistedSession,
 } from '@/lib/domain/practice'
 import type { Exercise } from '@/lib/domain/exercise'
@@ -16,7 +15,16 @@ import { checkAchievements } from '@/lib/achievements/achievement-checker'
 import type { AchievementCheckStats } from '@/lib/achievements/achievement-definitions'
 import { analytics } from '@/lib/analytics-tracker'
 import { estimateLocalStorageUsagePercent } from '@/lib/storage/storage-monitor'
-import { toMs } from '@/lib/persistence/persistence-core'
+import {
+  DAY_MS,
+  calculateDailyMetrics,
+  calculatePracticeDays,
+  calculateSessionSummary,
+  startOfDayMs,
+  updateStreak,
+} from '@/lib/analytics/streak-calculator'
+import { calculateSkills, updateExerciseStats } from '@/lib/analytics/skill-calculator'
+import { migrateAnalyticsPersistence } from '@/lib/analytics/analytics-migration'
 import { toast } from 'sonner'
 
 /**
@@ -37,7 +45,7 @@ export interface UserProgress {
 }
 
 /** Parameters for recording a note attempt. */
-export interface RecordAttemptParams {
+interface RecordAttemptParams {
   noteIndex: number
   targetPitch: string
   cents: number
@@ -45,7 +53,7 @@ export interface RecordAttemptParams {
 }
 
 /** Parameters for recording a note completion. */
-export interface RecordCompletionParams {
+interface RecordCompletionParams {
   noteIndex: number
   timeToCompleteMs?: number
   technique?: NoteTechnique
@@ -53,14 +61,6 @@ export interface RecordCompletionParams {
 
 /**
  * Interface for the Analytics Store, managing long-term progress and session history.
- *
- * @remarks
- * This store acts as the primary repository for user performance data.
- * It is responsible for:
- * 1. **Session Management**: Tracking the lifecycle of individual practice sessions.
- * 2. **Persistence**: Versioned storage of history using `localStorage` with automated migrations.
- * 3. **Achievement Tracking**: Evaluating performance against technical milestones.
- * 4. **Skill Evaluation**: Calculating long-term metrics for intonation and rhythm.
  *
  * @public
  */
@@ -85,15 +85,6 @@ export interface AnalyticsStore {
   getExerciseStats: (exerciseId: string) => ExerciseStats | undefined
   getTodayStats: () => { duration: number; accuracy: number; sessionsCount: number }
   getStreakInfo: () => { current: number; longest: number }
-}
-
-const DAY_MS = 86_400_000
-
-/** @internal */
-function startOfDayMs(ms: number): number {
-  const d = new Date(ms)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
 }
 
 /**
@@ -122,26 +113,43 @@ export const useAnalyticsStore = create<AnalyticsStore>()(
 
       startSession: (params) => {
         analytics.track('practice_session_started', params)
-        const session = createInitialSession(params)
-        set({ currentSession: session })
+        const currentSession: LivePracticeSession = {
+          id: crypto.randomUUID(),
+          startTimeMs: Date.now(),
+          exerciseId: params.exerciseId,
+          exerciseName: params.exerciseName,
+          mode: params.mode,
+          notesAttempted: 0,
+          notesCompleted: 0,
+          accuracy: 0,
+          averageCents: 0,
+          noteResults: [],
+        }
+        set({ currentSession })
       },
 
       endSession: () => {
         const { currentSession, sessions, progress } = get()
-        if (currentSession === undefined) return
+        if (!currentSession) return
 
-        const completedSession = finalizeSessionData(currentSession)
+        const endTimeMs = Date.now()
+        const completedSession: CompletedPracticeSession = {
+          ...currentSession,
+          endTimeMs,
+          durationMs: endTimeMs - currentSession.startTimeMs,
+        }
         const persistedSession = toPersistedSession(completedSession)
+        const newSessions = [persistedSession, ...sessions].slice(0, 100)
+        const newProgress = buildUpdatedProgress(progress, completedSession, sessions)
 
-        const newSessions = [persistedSession, ...sessions]
-        const newProgress = getUpdatedProgress({
-          progress,
-          completedSession,
-          sessions: sessions as unknown as PracticeSession[],
+        analytics.track('practice_session_completed', {
+          exerciseId: persistedSession.exerciseId,
+          durationMs: persistedSession.durationMs,
+          accuracy: persistedSession.accuracy,
         })
 
-        handleSessionCompletion({
-          completedSession: persistedSession,
+        set({
+          currentSession: undefined,
           sessions: newSessions,
           progress: newProgress,
         })
@@ -149,65 +157,95 @@ export const useAnalyticsStore = create<AnalyticsStore>()(
       },
 
       recordNoteAttempt: (params) => {
-        set((state) => handleAttemptRecording({ state, params }))
+        set((state) => {
+          if (!state.currentSession) return state
+          const nextNoteResults = upsertNoteAttempt(state.currentSession.noteResults, params)
+          const summary = calculateSessionSummary(nextNoteResults)
+          return {
+            currentSession: {
+              ...state.currentSession,
+              notesAttempted: state.currentSession.notesAttempted + 1,
+              noteResults: nextNoteResults,
+              ...summary,
+            },
+          }
+        })
       },
 
       recordNoteCompletion: (params) => {
         const state = get()
-        const session = state.currentSession
-        if (session === undefined) return
-        const newStreak = calculateStreakUpdate(state, params.noteIndex)
+        if (!state.currentSession) return
+        const noteResult = state.currentSession.noteResults.find(
+          (nr) => nr.noteIndex === params.noteIndex,
+        )
+        const wasPerfect = noteResult !== undefined && Math.abs(noteResult.averageCents) < 5
+        const newStreak = wasPerfect ? state.currentPerfectStreak + 1 : 0
 
-        handleStreakMilestones(newStreak)
-        set((s) => applyCompletionUpdates({ state: s, params, newStreak }))
+        if (newStreak > 0 && newStreak % 5 === 0) {
+          analytics.track('perfect_note_streak', { streak_length: newStreak })
+        }
+
+        set((s) => {
+          if (!s.currentSession) return s
+          const noteResults = s.currentSession.noteResults.map((nr) =>
+            nr.noteIndex === params.noteIndex
+              ? { ...nr, timeToCompleteMs: params.timeToCompleteMs, technique: params.technique }
+              : nr,
+          )
+          return {
+            currentPerfectStreak: newStreak,
+            currentSession: {
+              ...s.currentSession,
+              notesCompleted: s.currentSession.notesCompleted + 1,
+              noteResults,
+            },
+          }
+        })
         get().checkAndUnlockAchievements()
       },
 
       checkAndUnlockAchievements: () => {
         const state = get()
-        const session = state.currentSession
-        if (session === undefined) return
+        if (!state.currentSession) return
 
-        const stats = buildAchievementStats(state)
+        const stats = buildAchievementStats(state, state.currentSession)
         const unlockedIds = state.progress.achievements.map((a) => a.id)
         const newAchievements = checkAchievements({ stats, unlockedAchievementIds: unlockedIds })
 
         if (newAchievements.length > 0) {
-          processNewAchievements({ set, state, newAchievements })
+          set((prev) => ({
+            progress: {
+              ...prev.progress,
+              achievements: [...prev.progress.achievements, ...newAchievements],
+            },
+          }))
+          for (const achievement of newAchievements) {
+            state.onAchievementUnlocked?.(achievement)
+            analytics.track('achievement_unlocked', {
+              achievementId: achievement.id,
+              achievementName: achievement.name,
+            })
+          }
         }
       },
 
       getSessionHistory: (days = 7) => {
-        const now = Date.now()
-        const cutoffMs = now - days * DAY_MS
-        const allSessions = get().sessions
-        const recentSessions = allSessions.filter((session) => session.endTimeMs >= cutoffMs)
-
-        return recentSessions
+        const cutoffMs = Date.now() - days * DAY_MS
+        return get().sessions.filter((session) => session.endTimeMs >= cutoffMs)
       },
 
-      getExerciseStats: (exerciseId) => {
-        const { exerciseStats } = get().progress
-        const targetStats = exerciseStats[exerciseId]
-        const statsToReturn = targetStats || undefined
-
-        return statsToReturn
-      },
+      getExerciseStats: (exerciseId) => get().progress.exerciseStats[exerciseId],
 
       getTodayStats: () => {
         const today = startOfDayMs(Date.now())
-        const sessions = get().sessions.filter((s) => startOfDayMs(s.endTimeMs) === today)
-        return calculateDailyMetrics(sessions)
+        const todaySessions = get().sessions.filter((s) => startOfDayMs(s.endTimeMs) === today)
+        return calculateDailyMetrics(todaySessions)
       },
 
-      getStreakInfo: () => {
-        const { progress } = get()
-        const current = progress.currentStreak
-        const longest = progress.longestStreak
-        const streakInfo = { current, longest }
-
-        return streakInfo
-      },
+      getStreakInfo: () => ({
+        current: get().progress.currentStreak,
+        longest: get().progress.longestStreak,
+      }),
 
       cleanOldSessions: (count = 50) => {
         set((state) => ({
@@ -223,7 +261,7 @@ export const useAnalyticsStore = create<AnalyticsStore>()(
       version: 3,
       migrate: (persisted: unknown, version: number) => {
         if (!persisted) return persisted as AnalyticsStore
-        return migratePersistence(persisted, version)
+        return migrateAnalyticsPersistence<AnalyticsStore>(persisted, version)
       },
       partialize: (state) => ({
         sessions: state.sessions,
@@ -233,84 +271,11 @@ export const useAnalyticsStore = create<AnalyticsStore>()(
   ),
 )
 
-function createInitialSession(params: {
-  exerciseId: string
-  exerciseName: string
-  mode: 'tuner' | 'practice'
-}): LivePracticeSession {
-  const { exerciseId, exerciseName, mode } = params
-  const nowMs = Date.now()
-  const baseSession = {
-    id: crypto.randomUUID(),
-    startTimeMs: nowMs,
-    exerciseId,
-    exerciseName,
-    mode,
-  }
-  return {
-    ...baseSession,
-    notesAttempted: 0,
-    notesCompleted: 0,
-    accuracy: 0,
-    averageCents: 0,
-    noteResults: [],
-  }
-}
-
-function calculateStreakUpdate(state: AnalyticsStore, noteIndex: number): number {
-  const session = state.currentSession
-  if (!session) return 0
-  const noteResult = session.noteResults.find((nr) => nr.noteIndex === noteIndex)
-  const wasPerfect = noteResult !== undefined && Math.abs(noteResult.averageCents) < 5
-  return wasPerfect ? state.currentPerfectStreak + 1 : 0
-}
-
-function applyCompletionUpdates(params: {
-  state: AnalyticsStore
-  params: RecordCompletionParams
-  newStreak: number
-}): Partial<AnalyticsStore> {
-  const { state, params: compParams, newStreak } = params
-  const prevSession = state.currentSession
-  if (prevSession === undefined) return state
-
-  const nextNoteResults = updateCompletedNote(prevSession.noteResults, compParams)
-  return {
-    currentPerfectStreak: newStreak,
-    currentSession: {
-      ...prevSession,
-      notesCompleted: prevSession.notesCompleted + 1,
-      noteResults: nextNoteResults,
-    },
-  }
-}
-
-function calculateDailyMetrics(sessions: PracticeSession[]) {
-  const durationSec = sessions.reduce((sum, s) => sum + Math.floor(s.durationMs / 1000), 0)
-  const totalAcc = sessions.reduce((sum, s) => sum + s.accuracy, 0)
-  const avgAccuracy = sessions.length > 0 ? totalAcc / sessions.length : 0
-
-  return {
-    duration: durationSec,
-    accuracy: avgAccuracy,
-    sessionsCount: sessions.length,
-  }
-}
-
-function finalizeSessionData(session: LivePracticeSession): CompletedPracticeSession {
-  const endTimeMs = Date.now()
-  const durationMs = endTimeMs - session.startTimeMs
-  const finalized: CompletedPracticeSession = { ...session, endTimeMs, durationMs }
-
-  return finalized
-}
-
-function getUpdatedProgress(params: {
-  progress: UserProgress
-  completedSession: PracticeSession
-  sessions: PracticeSession[]
-}): UserProgress {
-  const { progress, completedSession, sessions } = params
+function buildUpdatedProgress(
+  progress: UserProgress,
+  completedSession: CompletedPracticeSession,
+  priorSessions: readonly PersistedPracticeSession[],
+): UserProgress {
   const nextStats = updateExerciseStats({
     exerciseStats: progress.exerciseStats,
     exerciseId: completedSession.exerciseId,
@@ -318,589 +283,84 @@ function getUpdatedProgress(params: {
     durationMs: completedSession.durationMs,
     endTimeMs: completedSession.endTimeMs,
   })
+  const exercisesCompleted = progress.exercisesCompleted.includes(completedSession.exerciseId)
+    ? progress.exercisesCompleted
+    : [...progress.exercisesCompleted, completedSession.exerciseId]
 
-  const newProgress = assembleUpdatedProgress({
-    progress,
-    completedSession,
-    nextExerciseStats: nextStats,
-  })
-
-  const allRecentSessions = [completedSession, ...sessions]
-  updateStreak(newProgress, sessions)
-  calculateSkills(newProgress, allRecentSessions)
-
-  return newProgress
-}
-
-function assembleUpdatedProgress(params: {
-  progress: UserProgress
-  completedSession: PracticeSession
-  nextExerciseStats: Record<string, ExerciseStats>
-}): UserProgress {
-  const { progress, completedSession, nextExerciseStats } = params
-  const isNewId = !progress.exercisesCompleted.includes(completedSession.exerciseId)
-  const exercisesCompleted = isNewId
-    ? [...progress.exercisesCompleted, completedSession.exerciseId]
-    : progress.exercisesCompleted
-
-  return {
+  const nextProgress: UserProgress = {
     ...progress,
     totalPracticeSessions: progress.totalPracticeSessions + 1,
     totalPracticeTime: progress.totalPracticeTime + Math.floor(completedSession.durationMs / 1000),
-    exerciseStats: nextExerciseStats,
+    exerciseStats: nextStats,
     exercisesCompleted,
   }
+
+  updateStreak(nextProgress, priorSessions)
+  calculateSkills(nextProgress, [completedSession, ...priorSessions])
+  return nextProgress
 }
 
-function trackCompletionAnalytics(session: PracticeSession): void {
-  analytics.track('practice_session_completed', {
-    exerciseId: session.exerciseId,
-    durationMs: session.durationMs,
-    accuracy: session.accuracy,
-  })
-}
-
-function calculateSessionSummary(noteResults: NoteResult[]) {
-  const inTuneNotes = noteResults.filter((nr) => nr.wasInTune).length
-  const accuracy = noteResults.length > 0 ? (inTuneNotes / noteResults.length) * 100 : 0
-  const totalCents = noteResults.reduce((sum, nr) => sum + Math.abs(nr.averageCents), 0)
-  const averageCents = noteResults.length > 0 ? totalCents / noteResults.length : 0
-
-  // Identify best and weakest notes
-  let bestNote: string | undefined
-  let weakestNote: string | undefined
-
-  if (noteResults.length > 0) {
-    const sortedByCents = [...noteResults].sort((a, b) =>
-      Math.abs(a.averageCents) - Math.abs(b.averageCents)
-    )
-    bestNote = sortedByCents[0].targetPitch
-    weakestNote = sortedByCents[sortedByCents.length - 1].targetPitch
+function upsertNoteAttempt(noteResults: NoteResult[], params: RecordAttemptParams): NoteResult[] {
+  const existing = noteResults.find((nr) => nr.noteIndex === params.noteIndex)
+  if (!existing) {
+    return [
+      ...noteResults,
+      {
+        noteIndex: params.noteIndex,
+        targetPitch: params.targetPitch,
+        attempts: 1,
+        timeToCompleteMs: undefined,
+        averageCents: params.cents,
+        wasInTune: params.wasInTune,
+      },
+    ]
   }
 
-  return { accuracy, averageCents, bestNote, weakestNote }
-}
-
-function handleStreakMilestones(streak: number): void {
-  const isMilestone = streak > 0 && streak % 5 === 0
-  if (isMilestone) {
-    analytics.track('perfect_note_streak', { streak_length: streak })
-  }
-}
-
-function updateCompletedNote(
-  noteResults: NoteResult[],
-  params: RecordCompletionParams,
-): NoteResult[] {
-  const { noteIndex, timeToCompleteMs, technique } = params
-  const results = noteResults.map((nr) =>
-    nr.noteIndex === noteIndex ? { ...nr, timeToCompleteMs, technique } : nr,
-  )
-
-  return results
-}
-
-function buildAchievementStats(state: AnalyticsStore): AchievementCheckStats {
-  const { currentSession, currentPerfectStreak, sessions, progress } = state
-  if (currentSession === undefined) {
-    throw new Error('Cannot build achievement stats without active session')
-  }
-
-  const stats = assembleAchievementStats({
-    currentSession,
-    currentPerfectStreak,
-    sessions,
-    progress,
-  })
-
-  return stats
-}
-
-function assembleAchievementStats(params: {
-  currentSession: LivePracticeSession
-  currentPerfectStreak: number
-  sessions: PracticeSession[]
-  progress: UserProgress
-}): AchievementCheckStats {
-  const { currentSession, currentPerfectStreak, sessions, progress } = params
-  const currentDurationMs = Date.now() - currentSession.startTimeMs
-  const totalNotes = calculateTotalNotesCompleted(sessions, currentSession)
-  const currentSessionStats = buildCurrentSessionStats({
-    session: currentSession,
-    streak: currentPerfectStreak,
-    durationMs: currentDurationMs,
-  })
-
-  return buildCheckStats({ sessions, progress, currentSessionStats, totalNotes })
-}
-
-function buildCurrentSessionStats(params: {
-  session: LivePracticeSession
-  streak: number
-  durationMs: number
-}): AchievementCheckStats['currentSession'] {
-  const { session, streak, durationMs } = params
-  return {
-    correctNotes: session.notesCompleted,
-    perfectNoteStreak: streak,
-    accuracy: session.accuracy,
-    durationMs,
-    exerciseId: session.exerciseId,
-  }
-}
-
-function buildCheckStats(params: {
-  sessions: PracticeSession[]
-  progress: UserProgress
-  currentSessionStats: AchievementCheckStats['currentSession']
-  totalNotes: number
-}): AchievementCheckStats {
-  const { sessions, progress, currentSessionStats, totalNotes } = params
-  return {
-    currentSession: currentSessionStats,
-    totalSessions: sessions.length,
-    totalPracticeDays: calculatePracticeDays(sessions),
-    currentStreak: progress.currentStreak,
-    longestStreak: progress.longestStreak,
-    exercisesCompleted: progress.exercisesCompleted || [],
-    totalPracticeTimeMs: progress.totalPracticeTime * 1000,
-    averageAccuracy: progress.overallSkill,
-    totalNotesCompleted: totalNotes,
-  }
-}
-
-function calculateTotalNotesCompleted(
-  sessions: PracticeSession[],
-  current: LivePracticeSession,
-): number {
-  const pastCompleted = sessions.reduce((sum, s) => sum + s.notesCompleted, 0)
-  const total = pastCompleted + current.notesCompleted
-
-  return total
-}
-
-function processNewAchievements(params: {
-  set: (update: Partial<AnalyticsStore> | ((s: AnalyticsStore) => Partial<AnalyticsStore>)) => void
-  state: AnalyticsStore
-  newAchievements: Achievement[]
-}): void {
-  const { set, state, newAchievements } = params
-  updateAchievementsState(set, newAchievements)
-  notifyAchievementsUnlocked(state, newAchievements)
-}
-
-function updateAchievementsState(
-  set: (update: Partial<AnalyticsStore> | ((s: AnalyticsStore) => Partial<AnalyticsStore>)) => void,
-  newAchievements: Achievement[],
-): void {
-  set((prev) => ({
-    progress: {
-      ...prev.progress,
-      achievements: [...prev.progress.achievements, ...newAchievements],
-    },
-  }))
-}
-
-function notifyAchievementsUnlocked(state: AnalyticsStore, newAchievements: Achievement[]): void {
-  newAchievements.forEach((achievement) => {
-    state.onAchievementUnlocked?.(achievement)
-    analytics.track('achievement_unlocked', {
-      achievementId: achievement.id,
-      achievementName: achievement.name,
-    })
-  })
-}
-
-function calculateIntonationSkill(sessions: PracticeSession[]): number {
-  if (sessions.length === 0) return 0
-  const recentSessions = sessions.slice(0, 10)
-  const totalAcc = recentSessions.reduce((sum, s) => sum + s.accuracy, 0)
-  const avgAccuracy = totalAcc / recentSessions.length
-  const trend =
-    recentSessions.length >= 5 ? recentSessions[0].accuracy - recentSessions[4].accuracy : 0
-  const skill = Math.min(100, Math.max(0, avgAccuracy + trend * 0.5))
-
-  return skill
-}
-
-interface UpdateStatsParams {
-  exerciseStats: Record<string, ExerciseStats>
-  exerciseId: string
-  accuracy: number
-  durationMs: number
-  endTimeMs: number
-}
-
-function updateExerciseStats(params: UpdateStatsParams): Record<string, ExerciseStats> {
-  const { exerciseStats, exerciseId, accuracy, durationMs, endTimeMs } = params
-  const existing = exerciseStats[exerciseId]
-  const updated: ExerciseStats = assembleUpdatedStats({
-    existing,
-    exerciseId,
-    accuracy,
-    durationMs,
-    endTimeMs,
-  })
-  return { ...exerciseStats, [exerciseId]: updated }
-}
-
-function assembleUpdatedStats(params: {
-  existing?: ExerciseStats
-  exerciseId: string
-  accuracy: number
-  durationMs: number
-  endTimeMs: number
-}): ExerciseStats {
-  const { existing, exerciseId, accuracy, durationMs, endTimeMs } = params
-  const bestAccuracy = Math.max(existing?.bestAccuracy || 0, accuracy)
-  const avgAccuracy = existing
-    ? (existing.averageAccuracy * existing.timesCompleted + accuracy) /
-      (existing.timesCompleted + 1)
-    : accuracy
-
-  return {
-    exerciseId,
-    timesCompleted: (existing?.timesCompleted || 0) + 1,
-    bestAccuracy,
-    averageAccuracy: avgAccuracy,
-    fastestCompletionMs: existing ? Math.min(existing.fastestCompletionMs, durationMs) : durationMs,
-    lastPracticedMs: endTimeMs,
-  }
-}
-
-/**
- * Updates the user's practice streak based on session history.
- */
-function updateStreak(progress: UserProgress, sessions: PracticeSession[]) {
-  const lastSession = sessions[1]
-  const lastDay = lastSession ? startOfDayMs(lastSession.endTimeMs) : 0
-  const streakInfo = calculateStreakUpdates(lastDay)
-
-  applyStreakUpdate(progress, streakInfo)
-  updateLongestStreak(progress)
-}
-
-function applyStreakUpdate(
-  progress: UserProgress,
-  info: { shouldReset: boolean; shouldIncrement: boolean },
-) {
-  if (info.shouldReset) {
-    progress.currentStreak = 1
-  } else if (info.shouldIncrement) {
-    progress.currentStreak += 1
-  }
-}
-
-function updateLongestStreak(progress: UserProgress) {
-  const current = progress.currentStreak
-  const longest = progress.longestStreak
-  progress.longestStreak = Math.max(longest, current)
-}
-
-function calculateStreakUpdates(lastDay: number) {
-  const today = startOfDayMs(Date.now())
-  const yesterday = today - DAY_MS
-
-  const shouldReset = lastDay === 0 || lastDay < yesterday
-  const shouldIncrement = lastDay === yesterday
-
-  return { shouldReset, shouldIncrement }
-}
-
-function calculateSkills(progress: UserProgress, sessions: PracticeSession[]) {
-  progress.intonationSkill = calculateIntonationSkill(sessions)
-  progress.rhythmSkill = calculateRhythmSkill(sessions)
-  const overall = Math.round((progress.intonationSkill + progress.rhythmSkill) / 2)
-  progress.overallSkill = overall
-}
-
-function calculatePracticeDays(sessions: PracticeSession[]): number {
-  const dates = sessions.map((s) => new Date(s.endTimeMs).toDateString())
-  const uniqueDays = new Set(dates)
-
-  return uniqueDays.size
-}
-
-function updateNoteResults(
-  params: RecordAttemptParams & { noteResults: NoteResult[] },
-): NoteResult[] {
-  const { noteResults, noteIndex } = params
-  const existing = noteResults.find((nr) => nr.noteIndex === noteIndex)
-  if (existing) {
-    return applyAttemptToExisting(noteResults, params)
-  }
-  return [...noteResults, createInitialNoteResult(params)]
-}
-
-function applyAttemptToExisting(results: NoteResult[], params: RecordAttemptParams): NoteResult[] {
-  const { noteIndex, targetPitch, cents, wasInTune } = params
-  return results.map((nr) => {
-    if (nr.noteIndex !== noteIndex) return nr
-    const nextAttempts = nr.attempts + 1
-    const nextAverageCents = (nr.averageCents * nr.attempts + cents) / nextAttempts
-    const updated = {
+  return noteResults.map((nr) => {
+    if (nr.noteIndex !== params.noteIndex) return nr
+    const attempts = nr.attempts + 1
+    return {
       ...nr,
-      targetPitch,
-      attempts: nextAttempts,
-      averageCents: nextAverageCents,
-      wasInTune,
+      targetPitch: params.targetPitch,
+      attempts,
+      averageCents: (nr.averageCents * nr.attempts + params.cents) / attempts,
+      wasInTune: params.wasInTune,
     }
-    return updated
   })
 }
 
-function createInitialNoteResult(params: RecordAttemptParams): NoteResult {
-  const { noteIndex, targetPitch, cents, wasInTune } = params
+function buildAchievementStats(
+  state: AnalyticsStore,
+  currentSession: LivePracticeSession,
+): AchievementCheckStats {
+  const totalNotesCompleted =
+    state.sessions.reduce((sum, s) => sum + s.notesCompleted, 0) + currentSession.notesCompleted
   return {
-    noteIndex,
-    targetPitch,
-    attempts: 1,
-    timeToCompleteMs: undefined,
-    averageCents: cents,
-    wasInTune,
-  }
-}
-
-function calculateRhythmSkill(sessions: PracticeSession[]): number {
-  if (sessions.length === 0) return 0
-  const recentSessions = sessions.slice(0, 10)
-  const metrics = accumulateRhythmMetrics(recentSessions)
-
-  if (metrics.totalCount === 0) return 0
-  const score = calculateRhythmScore(metrics)
-
-  return Math.round(score)
-}
-
-interface RhythmMetrics {
-  totalError: number
-  inWindowCount: number
-  totalCount: number
-}
-
-function accumulateRhythmMetrics(sessions: PracticeSession[]): RhythmMetrics {
-  let metrics: RhythmMetrics = { totalError: 0, inWindowCount: 0, totalCount: 0 }
-
-  for (const session of sessions) {
-    metrics = processSessionRhythm(session, metrics)
-  }
-
-  return metrics
-}
-
-function processSessionRhythm(session: PracticeSession, current: RhythmMetrics): RhythmMetrics {
-  let metrics = { ...current }
-
-  for (const nr of session.noteResults) {
-    const onsetError = nr.technique?.rhythm?.onsetErrorMs
-    if (onsetError !== undefined) {
-      metrics = applyNoteRhythm(onsetError, metrics)
-    }
-  }
-
-  return metrics
-}
-
-function applyNoteRhythm(onsetError: number, metrics: RhythmMetrics): RhythmMetrics {
-  const error = Math.abs(onsetError)
-  const inWindow = error <= 40 ? 1 : 0
-
-  return {
-    totalError: metrics.totalError + error,
-    inWindowCount: metrics.inWindowCount + inWindow,
-    totalCount: metrics.totalCount + 1,
-  }
-}
-
-function calculateRhythmScore(metrics: RhythmMetrics): number {
-  const { totalError, inWindowCount, totalCount } = metrics
-  const mae = totalError / totalCount
-  const percentInWindow = (inWindowCount / totalCount) * 100
-  const maeScore = Math.max(0, 100 - mae / 4)
-
-  const finalScore = (maeScore + percentInWindow) / 2
-  return finalScore
-}
-
-/**
- * Checks localStorage usage and warns the user via toast if capacity is high.
- */
-
-function migratePersistence(persisted: unknown, version: number): AnalyticsStore {
-  const persistedData = persisted as Record<string, unknown>
-  const isOldVersion = version < 3
-  if (isOldVersion) {
-    migrateV1V2(persistedData)
-  }
-
-  const migratedSessions = migrateSessions(persistedData.sessions)
-  const progressData = (persistedData.progress as Record<string, unknown>) || {}
-  const migratedStore = assembleMigratedData({
-    persistedData,
-    sessions: migratedSessions,
-    progressData,
-  })
-
-  return migratedStore
-}
-
-function assembleMigratedData(params: {
-  persistedData: Record<string, unknown>
-  sessions: PracticeSession[]
-  progressData: Record<string, unknown>
-}): AnalyticsStore {
-  const { persistedData, sessions, progressData } = params
-  const achievements = migrateAchievements(progressData.achievements)
-  const exerciseStats = migrateExerciseStats(progressData.exerciseStats)
-
-  return {
-    ...persistedData,
-    sessions,
-    progress: {
-      ...(progressData as unknown as UserProgress),
-      achievements,
-      exerciseStats,
+    currentSession: {
+      correctNotes: currentSession.notesCompleted,
+      perfectNoteStreak: state.currentPerfectStreak,
+      accuracy: currentSession.accuracy,
+      durationMs: Date.now() - currentSession.startTimeMs,
+      exerciseId: currentSession.exerciseId,
     },
-  } as unknown as AnalyticsStore
-}
-
-function migrateSessions(sessions: unknown): PracticeSession[] {
-  if (!Array.isArray(sessions)) return []
-
-  return sessions.map((s: unknown) => {
-    const session = s as Record<string, unknown>
-    const { startTime, endTime, ...rest } = session || {}
-    const migrated = {
-      ...rest,
-      startTimeMs: toMs(session?.startTimeMs ?? startTime),
-      endTimeMs: toMs(session?.endTimeMs ?? endTime),
-    }
-    return migrated as unknown as PracticeSession
-  })
-}
-
-function migrateAchievements(achievements: unknown): Achievement[] {
-  if (!Array.isArray(achievements)) return []
-
-  return achievements.map((a: unknown) => {
-    const achievement = a as Record<string, unknown>
-    const { unlockedAt, ...rest } = achievement || {}
-    const migrated = {
-      ...rest,
-      unlockedAtMs: toMs(achievement?.unlockedAtMs ?? unlockedAt),
-    }
-    return migrated as unknown as Achievement
-  })
-}
-
-function migrateExerciseStats(stats: unknown): Record<string, ExerciseStats> {
-  const rawStats = (stats as Record<string, Record<string, unknown>>) || {}
-  const entries = Object.entries(rawStats).map(([k, v]) => {
-    const s = v as Record<string, unknown>
-    const { lastPracticed, ...rest } = s || {}
-    const lastPracticedMs = toMs(s?.lastPracticedMs ?? lastPracticed)
-    return [k, { ...rest, lastPracticedMs }]
-  })
-
-  return Object.fromEntries(entries) as Record<string, ExerciseStats>
-}
-
-function migrateV1V2(data: Record<string, unknown>): void {
-  if (Array.isArray(data.sessions)) {
-    data.sessions = data.sessions.map(migrateSessionV1V2)
+    totalSessions: state.sessions.length,
+    totalPracticeDays: calculatePracticeDays(state.sessions),
+    currentStreak: state.progress.currentStreak,
+    longestStreak: state.progress.longestStreak,
+    exercisesCompleted: state.progress.exercisesCompleted || [],
+    totalPracticeTimeMs: state.progress.totalPracticeTime * 1000,
+    averageAccuracy: state.progress.overallSkill,
+    totalNotesCompleted,
   }
-  const progress = data.progress as Record<string, unknown> | undefined
-  if (progress?.exerciseStats) {
-    const stats = progress.exerciseStats as Record<string, Record<string, unknown>>
-    Object.values(stats).forEach(migrateExerciseStatsV1V2)
-  }
-}
-
-function migrateSessionV1V2(s: unknown): Record<string, unknown> {
-  const session = s as Record<string, unknown>
-  const { duration, ...rest } = session || {}
-  const durationMs = ((session.durationMs as number) ?? (duration as number) ?? 0) * 1000
-  const noteResults = Array.isArray(session.noteResults)
-    ? session.noteResults.map(migrateNoteResultV1V2)
-    : []
-
-  return { ...rest, durationMs, noteResults }
-}
-
-function migrateNoteResultV1V2(nr: unknown): Record<string, unknown> {
-  const noteResult = nr as Record<string, unknown>
-  const { timeToComplete, ...nrRest } = noteResult || {}
-  const ms = (noteResult.timeToCompleteMs as number) ?? (timeToComplete as number) ?? 0
-
-  return { ...nrRest, timeToCompleteMs: ms }
-}
-
-function migrateExerciseStatsV1V2(stats: Record<string, unknown>): void {
-  const hasFastest = stats.fastestCompletion !== undefined
-  const needsMigration = stats.fastestCompletionMs === undefined
-  if (hasFastest && needsMigration) {
-    stats.fastestCompletionMs = (stats.fastestCompletion as number) * 1000
-    delete stats.fastestCompletion
-  }
-}
-
-function handleSessionCompletion(params: {
-  completedSession: PersistedPracticeSession
-  sessions: PersistedPracticeSession[]
-  progress: UserProgress
-}): void {
-  const { completedSession, sessions, progress } = params
-  trackCompletionAnalytics(completedSession)
-
-  useAnalyticsStore.setState({
-    currentSession: undefined,
-    sessions: sessions.slice(0, 100),
-    progress,
-  })
-}
-
-function emitStorageFullToast(): void {
-  toast.error('Storage full', {
-    description: 'Please clean up your history to save more data.',
-  })
 }
 
 function checkStorageThresholds(): void {
   const usage = estimateLocalStorageUsagePercent()
   if (usage > 95) {
-    emitStorageFullToast()
+    toast.error('Storage full', {
+      description: 'Please clean up your history to save more data.',
+    })
   } else if (usage > 80) {
     toast('Storage usage high', { description: 'Consider exporting your data soon.' })
-  }
-}
-
-function handleAttemptRecording(params: {
-  state: AnalyticsStore
-  params: RecordAttemptParams
-}): Partial<AnalyticsStore> {
-  const { state, params: attemptParams } = params
-  const prevSession = state.currentSession
-  if (prevSession === undefined) return state
-
-  const nextNoteResults = updateNoteResults({
-    noteResults: prevSession.noteResults,
-    ...attemptParams,
-  })
-
-  const currentSession = assembleUpdatedSession({ prevSession, nextNoteResults })
-  return { currentSession }
-}
-
-function assembleUpdatedSession(params: {
-  prevSession: LivePracticeSession
-  nextNoteResults: NoteResult[]
-}): LivePracticeSession {
-  const { prevSession, nextNoteResults } = params
-  const summary = calculateSessionSummary(nextNoteResults)
-  return {
-    ...prevSession,
-    notesAttempted: prevSession.notesAttempted + 1,
-    noteResults: nextNoteResults,
-    ...summary,
   }
 }

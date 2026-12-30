@@ -26,6 +26,10 @@ describe('usePitchDebug', () => {
     })
 
     expect(result.current).toHaveLength(maxEvents)
-    expect(result.current[maxEvents - 1].rms).toBe(9)
+    const lastEvent = result.current[maxEvents - 1]
+    expect(lastEvent.stage).toBe('raw_audio')
+    if (lastEvent.stage === 'raw_audio') {
+      expect(lastEvent.rms).toBe(9)
+    }
   })
 })

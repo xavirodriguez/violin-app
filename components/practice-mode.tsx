@@ -1,7 +1,11 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { usePracticeStore, useDerivedPracticeState } from '@/stores/practice-store'
+import {
+  usePracticeStore,
+  useDerivedPracticeState,
+  getEffectiveCentsTolerance,
+} from '@/stores/practice-store'
 import { useAnalyticsStore } from '@/stores/analytics-store'
 import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
@@ -17,7 +21,6 @@ import { useAudioPlayer } from '@/hooks/use-audio-player'
 import { useMetronome } from '@/hooks/use-metronome'
 import { NoteAudioService } from '@/lib/note-audio.service'
 import { audioPlayerService } from '@/lib/audio/audio-player'
-import { NoteTimestamp } from '@/lib/domain/audio'
 import { toast } from 'sonner'
 import { PracticeStatus } from '@/lib/domain/practice'
 
@@ -33,9 +36,12 @@ interface PracticeModeProps {
 export function PracticeMode({ initialZenMode = false, onZenModeChange }: PracticeModeProps) {
   const practiceState = usePracticeStore((s) => s.practiceState)
   const sessions = useAnalyticsStore((s) => s.sessions)
+  const intonationSkill = useAnalyticsStore((s) => s.progress.intonationSkill)
   const loadExercise = usePracticeStore((s) => s.loadExercise)
   const language = usePreferencesStore((s) => s.language)
+  const feedbackLevel = usePreferencesStore((s) => s.feedbackLevel)
   const t = useTranslation(language).practice
+  const centsTolerance = getEffectiveCentsTolerance(feedbackLevel, intonationSkill)
 
   const countdown = usePracticeStore((s) => s.countdown)
   const startWithCountdown = usePracticeStore((s) => s.startWithCountdown)
@@ -49,9 +55,10 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
   const bpm = usePracticeStore((s) => s.tempoConfig.bpm)
   const setTempoConfig = usePracticeStore((s) => s.setTempoConfig)
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
+  const beatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const initialize = usePracticeStore.getState().initialize
-  const dispatch = usePracticeStore.getState().dispatch
+  const initialize = usePracticeStore((s) => s.initialize)
+  const dispatch = usePracticeStore((s) => s.dispatch)
 
   useEffect(() => {
     initialize()
@@ -77,7 +84,10 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
   const [visualBeat, setVisualBeat] = useState(false)
   const metronome = useMetronome(() => {
     setVisualBeat(true)
-    setTimeout(() => setVisualBeat(false), 100)
+    if (beatTimeoutRef.current) {
+      clearTimeout(beatTimeoutRef.current)
+    }
+    beatTimeoutRef.current = setTimeout(() => setVisualBeat(false), 100)
   })
   const derived = useDerivedPracticeState()
 
@@ -87,12 +97,15 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
       const clickedNote = practiceState?.exercise.notes[noteIndex]
       if (!clickedNote) return
       const freq = NoteAudioService.getFrequencyFromTargetNote(clickedNote)
-      player.playNote(freq, 1500)
+      void player.playNote(freq, 1500)
     })
-  }, [osmd.isReady, osmd.onNoteClick, practiceState?.exercise, player])
+  }, [osmd, practiceState?.exercise, player])
 
   useEffect(() => {
     return () => {
+      if (beatTimeoutRef.current) {
+        clearTimeout(beatTimeoutRef.current)
+      }
       audioPlayerService.stopAll()
     }
   }, [])
@@ -131,20 +144,16 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
       setIsReferencePlaying(false)
       return
     }
-    const url = practiceState?.exercise.referenceAudioUrl
-    if (!url) return
+    const exercise = practiceState?.exercise
+    if (!exercise) return
 
     try {
       setIsReferencePlaying(true)
-      const audioMap = practiceState.exercise.audioReferenceMap
-      await audioPlayerService.playReference(url, (timeMs) => {
-        if (!audioMap) return
-        const note = audioMap.noteTimestamps.find(
-          (ts: NoteTimestamp) => timeMs >= ts.startMs && timeMs < ts.endMs,
-        )
-        if (note !== undefined) {
-          osmd.scoreView.sync(note.noteIndex)
-        }
+      await audioPlayerService.playExerciseSequence(exercise, {
+        bpm,
+        onNoteStart: (noteIndex) => {
+          osmd.scoreView.sync(noteIndex)
+        },
       })
     } catch (err) {
       console.error('[PracticeMode] Reference playback failed:', err)
@@ -183,7 +192,7 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
           <div className="space-y-6 text-center text-white">
             <h2
               id="countdown-title"
-              className="text-2xl font-semibold tracking-widest text-amber-400 uppercase text-balance"
+              className="text-2xl font-semibold tracking-widest text-balance text-amber-400 uppercase"
             >
               {t.countdownTitle}
             </h2>
@@ -235,7 +244,7 @@ export function PracticeMode({ initialZenMode = false, onZenModeChange }: Practi
 
         <PracticeMainContent
           isZenModeEnabled={isZen}
-          centsTolerance={20}
+          centsTolerance={centsTolerance}
           sheetMusicView={sheetMusicView}
           setSheetMusicView={setSheetMusicView}
           osmd={{

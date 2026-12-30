@@ -93,7 +93,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
       >
         <p className="text-destructive text-base font-semibold">No se pudo mostrar este bloque</p>
         <p className="text-muted-foreground text-sm">
-          {error?.message || 'Ocurrió un error inesperado. Pulsa reintentar para volver a cargarlo.'}
+          {error?.message ||
+            'Ocurrió un error inesperado. Pulsa reintentar para volver a cargarlo.'}
         </p>
         <button
           type="button"

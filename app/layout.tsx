@@ -12,7 +12,8 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 
 export const metadata: Metadata = {
   title: 'Violin Studio — Práctica interactiva',
-  description: 'Practica escalas y canciones de violín con detección de tono en tiempo real y partitura interactiva.',
+  description:
+    'Practica escalas y canciones de violín con detección de tono en tiempo real y partitura interactiva.',
   icons: {
     icon: [
       {

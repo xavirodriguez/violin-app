@@ -13,7 +13,7 @@
  * tetrachords (4-note patterns) before progressing to full octaves.
  */
 
-import type { ExerciseData, ScoreMetadata } from '../types'
+import type { ExerciseData, ScoreMetadata } from '@/lib/domain/exercise'
 import { parsePitch } from '../utils'
 
 /**
@@ -203,7 +203,8 @@ export const scalesExercises: readonly ViolinExerciseData[] = [
   {
     id: 'sol-la-dosh-re-mi',
     name: 'Escala Sol-La-Do#-Re-Mi (Interactiva)',
-    description: 'Practica la secuencia Sol, La, Do#, Re, Mi de forma interactiva para dominar el Do# en el violín.',
+    description:
+      'Practica la secuencia Sol, La, Do#, Re, Mi de forma interactiva para dominar el Do# en el violín.',
     category: 'Scales',
     difficulty: 'Beginner',
     scoreMetadata: {
@@ -281,21 +282,3 @@ export const scalesExercises: readonly ViolinExerciseData[] = [
     crossingString: 'D',
   }),
 ] as const
-
-/**
- * Utility to get exercises by difficulty level.
- * Useful for progressive lesson planning.
- */
-export const getExercisesByDifficulty = (
-  difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
-): ViolinExerciseData[] => {
-  return scalesExercises.filter((ex) => ex.difficulty === difficulty)
-}
-
-/**
- * Utility to get exercises by starting string.
- * Useful for focusing practice on specific strings.
- */
-export const getExercisesByString = (string: 'G' | 'D' | 'A' | 'E'): ViolinExerciseData[] => {
-  return scalesExercises.filter((ex) => ex.startingString === string)
-}

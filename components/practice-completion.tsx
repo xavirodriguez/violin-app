@@ -68,10 +68,7 @@ export function PracticeCompletion({
             </div>
           </div>
 
-          <div
-            className="flex items-center gap-1.5"
-            aria-label={`${stars} ${copy.starsLabel}`}
-          >
+          <div className="flex items-center gap-1.5" aria-label={`${stars} ${copy.starsLabel}`}>
             {[1, 2, 3].map((i) => (
               <Star
                 key={i}
@@ -133,9 +130,7 @@ export function PracticeCompletion({
         </div>
 
         <div className="mt-5">
-          <PracticeSummaryChart
-            noteAttempts={mapNoteResultsToAttempts(sessionData.noteResults)}
-          />
+          <PracticeSummaryChart noteAttempts={mapNoteResultsToAttempts(sessionData.noteResults)} />
         </div>
 
         <div className="mt-5 flex flex-wrap gap-3">

@@ -29,18 +29,18 @@ export const useMasteryStore = create<MasteryStore>()(
         const newMastery: Record<string, ObjectiveMastery> = {}
 
         // Iterate through all learning objectives in all units
-        units.forEach(unit => {
-          unit.learningObjectives.forEach(objective => {
+        units.forEach((unit) => {
+          unit.learningObjectives.forEach((objective) => {
             // Find exercises that teach this objective
             // In our current simple model, we check if exerciseId of any lesson in the unit
             // (Note: in a more complex model, objective might be linked to multiple exercises directly)
 
-            const relevantExercises = unit.lessons.map(l => l.exerciseId)
+            const relevantExercises = unit.lessons.map((l) => l.exerciseId)
             let totalAccuracy = 0
             let count = 0
             let lastPracticed = 0
 
-            relevantExercises.forEach(id => {
+            relevantExercises.forEach((id) => {
               const stats = exerciseStats[id]
               if (stats) {
                 totalAccuracy += stats.averageAccuracy
@@ -49,26 +49,32 @@ export const useMasteryStore = create<MasteryStore>()(
               }
             })
 
-            const mastery = count > 0 ? (totalAccuracy / count) / 100 : 0
+            const mastery = count > 0 ? totalAccuracy / count / 100 : 0
 
             // For trend, we would compare with previous mastery, but for now 'stable'
             const prev = get().objectiveMastery[objective.id]
-            const trend = !prev ? 'stable' : mastery > prev.mastery ? 'up' : mastery < prev.mastery ? 'down' : 'stable'
+            const trend = !prev
+              ? 'stable'
+              : mastery > prev.mastery
+                ? 'up'
+                : mastery < prev.mastery
+                  ? 'down'
+                  : 'stable'
 
             newMastery[objective.id] = {
               objectiveId: objective.id,
               mastery,
               trend,
-              lastPracticedMs: lastPracticed
+              lastPracticedMs: lastPracticed,
             }
           })
         })
 
         set({ objectiveMastery: newMastery })
-      }
+      },
     }),
     {
       name: 'violin-mastery-storage',
-    }
-  )
+    },
+  ),
 )

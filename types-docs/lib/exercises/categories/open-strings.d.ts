@@ -7,7 +7,7 @@
  * These exercises are designed for absolute beginners to establish basic
  * bowing technique and ear training without the complexity of left-hand fingering.
  */
-import type { ExerciseData } from '../types';
+import type { ExerciseData } from '@/lib/domain/exercise';
 /**
  * List of beginner exercises for open strings.
  */

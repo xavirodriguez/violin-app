@@ -55,7 +55,10 @@ export function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps) 
           <TabsTrigger value="achievements">{t.tabAchievements}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none">
+        <TabsContent
+          value="overview"
+          className="focus-visible:ring-ring space-y-6 focus-visible:ring-2 focus-visible:outline-none"
+        >
           <MetricsSection
             streak={streakInfo.current}
             todayDuration={todayStats.duration}
@@ -72,11 +75,17 @@ export function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps) 
           <PracticeHistoryList />
         </TabsContent>
 
-        <TabsContent value="roadmap" className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none">
+        <TabsContent
+          value="roadmap"
+          className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none"
+        >
           <CurriculumMap onStartExercise={onOpenPractice} />
         </TabsContent>
 
-        <TabsContent value="achievements" className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none">
+        <TabsContent
+          value="achievements"
+          className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none"
+        >
           <AchievementGallery />
         </TabsContent>
       </Tabs>

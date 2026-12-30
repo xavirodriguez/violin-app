@@ -11,7 +11,7 @@
  * **Constraint**: Currently only supports single-measure exercises with a fixed set
  * of rhythmic divisions.
  */
-import type { ExerciseData } from './types';
+import type { ExerciseData } from '@/lib/domain/exercise';
 /**
  * Generates a complete MusicXML string from an ExerciseData object.
  */

@@ -1,46 +1,48 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { useProgressStore } from '../stores/progress.store'
-import { calculateCentsTolerance } from '../stores/practice-store'
+import { useAnalyticsStore } from '../stores/analytics-store'
+import { calculateCentsTolerance, getEffectiveCentsTolerance } from '../stores/practice-store'
 
-vi.mock('../stores/progress.store', () => ({
-  useProgressStore: {
+vi.mock('../stores/analytics-store', () => ({
+  useAnalyticsStore: {
     getState: vi.fn(),
   },
 }))
 
-describe('calculateCentsTolerance floor', () => {
+describe('calculateCentsTolerance floor and feedback levels', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
   it('should not go below 15 cents even with 100 skill', () => {
-    // @ts-expect-error - testing with partial progress state
-    vi.mocked(useProgressStore.getState).mockReturnValue({
-      intonationSkill: 100,
-    })
+    vi.mocked(useAnalyticsStore.getState).mockReturnValue({
+      progress: { intonationSkill: 100 },
+    } as ReturnType<typeof useAnalyticsStore.getState>)
 
     const tolerance = calculateCentsTolerance()
     expect(tolerance).toBe(15)
   })
 
   it('should return 35 cents with 0 skill', () => {
-    // @ts-expect-error - testing with partial progress state
-    vi.mocked(useProgressStore.getState).mockReturnValue({
-      intonationSkill: 0,
-    })
+    vi.mocked(useAnalyticsStore.getState).mockReturnValue({
+      progress: { intonationSkill: 0 },
+    } as ReturnType<typeof useAnalyticsStore.getState>)
 
     const tolerance = calculateCentsTolerance()
     expect(tolerance).toBe(35)
   })
 
   it('should respect floor for intermediate skill that would go below 15', () => {
-    // base (35) - skillBonus (0.9 * 25 = 22.5) = 12.5 -> 13 rounded.
-    // @ts-expect-error - testing with partial progress state
-    vi.mocked(useProgressStore.getState).mockReturnValue({
-      intonationSkill: 90,
-    })
+    vi.mocked(useAnalyticsStore.getState).mockReturnValue({
+      progress: { intonationSkill: 90 },
+    } as ReturnType<typeof useAnalyticsStore.getState>)
 
     const tolerance = calculateCentsTolerance()
     expect(tolerance).toBe(15)
+  })
+
+  it('should tighten effective tolerance when advanced feedback level is selected', () => {
+    expect(getEffectiveCentsTolerance('advanced', 50)).toBe(10)
+    expect(getEffectiveCentsTolerance('intermediate', 0)).toBe(15)
+    expect(getEffectiveCentsTolerance('beginner', 0)).toBe(25)
   })
 })

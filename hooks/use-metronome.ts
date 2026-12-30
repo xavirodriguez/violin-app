@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useMemo } from 'react'
 import { audioManager } from '@/lib/infrastructure/audio-manager'
-import { Metronome } from '@/lib/metronome'
+import { MetronomeEngine } from '@/lib/infrastructure/metronome-engine'
 
 export function useMetronome(onBeat?: () => void) {
-  const metronomeRef = useRef<Metronome | undefined>(undefined)
+  const metronomeRef = useRef<MetronomeEngine | undefined>(undefined)
+  const onBeatRef = useRef(onBeat)
 
   useEffect(() => {
-    const context = audioManager.getContext()
-    if (context && !metronomeRef.current) {
-      metronomeRef.current = new Metronome(context, onBeat)
-    }
+    onBeatRef.current = onBeat
+  }, [onBeat])
+
+  useEffect(() => {
+    metronomeRef.current = new MetronomeEngine(() => {
+      onBeatRef.current?.()
+    })
 
     return () => {
       metronomeRef.current?.stop()
@@ -27,26 +31,26 @@ export function useMetronome(onBeat?: () => void) {
             await audioManager.initialize()
           } catch (e) {
             console.error('[useMetronome] Failed to initialize audio:', e)
-            throw e // Re-throw so caller can handle it (e.g., show toast)
+            throw e
           }
         }
 
-        const context = audioManager.getContext()
-        if (context) {
-          if (!metronomeRef.current) {
-            metronomeRef.current = new Metronome(context)
-          }
+        await audioManager.resume()
 
-          if (metronomeRef.current.isActive()) {
-            metronomeRef.current.stop()
-          } else {
-            if (bpm) metronomeRef.current.setBpm(bpm)
-            metronomeRef.current.start()
-          }
+        if (!metronomeRef.current) {
+          metronomeRef.current = new MetronomeEngine(() => {
+            onBeatRef.current?.()
+          })
+        }
+
+        if (metronomeRef.current.isActive()) {
+          metronomeRef.current.stop()
+        } else {
+          metronomeRef.current.start(bpm)
         }
       },
       setBpm: (bpm: number) => {
-        metronomeRef.current?.setBpm(bpm)
+        metronomeRef.current?.setTempo(bpm)
       },
       isActive: () => metronomeRef.current?.isActive() ?? false,
     }),

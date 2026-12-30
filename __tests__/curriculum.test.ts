@@ -1,14 +1,23 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useCurriculumStore } from '../stores/curriculum-store'
+import type { CurriculumUnit } from '../lib/domain/curriculum'
 
 describe('CurriculumStore', () => {
-  const mockUnits = [
+  const mockUnits: CurriculumUnit[] = [
     {
       id: 'unit-1',
       title: 'Unit 1',
       description: 'Desc',
       order: 1,
       isCompleted: false,
+      level: 0,
+      prerequisites: [],
+      learningObjectives: [],
+      whyThisMatters: {
+        title: 'Basics',
+        description: 'Foundation',
+        tips: [],
+      },
       lessons: [
         {
           id: 'lesson-1',

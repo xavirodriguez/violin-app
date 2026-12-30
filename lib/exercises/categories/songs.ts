@@ -8,7 +8,7 @@
  * and musicality.
  */
 
-import type { ExerciseData } from '../types'
+import type { ExerciseData } from '@/lib/domain/exercise'
 import { parsePitch } from '../utils'
 
 /** Shared metadata for C Major songs. @internal */

@@ -167,10 +167,7 @@ function AchievementCard({
         <div className="mb-1 flex items-center gap-1.5">
           <p className="text-foreground truncate text-sm font-bold">{definition.name}</p>
           {isUnlocked && (
-            <Sparkles
-              className="h-3.5 w-3.5 shrink-0 text-amber-400"
-              aria-hidden="true"
-            />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
           )}
         </div>
         <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">
@@ -178,7 +175,12 @@ function AchievementCard({
         </p>
 
         <div className="mt-2">
-          <Badge className={cn('px-1.5 py-0 text-[10px] font-semibold uppercase', getRarityStyles(definition.rarity))}>
+          <Badge
+            className={cn(
+              'px-1.5 py-0 text-[10px] font-semibold uppercase',
+              getRarityStyles(definition.rarity),
+            )}
+          >
             {definition.rarity}
           </Badge>
         </div>

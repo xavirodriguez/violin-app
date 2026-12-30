@@ -5,7 +5,7 @@
  * @deprecated This module is maintained for backward compatibility.
  * Use the new exercise system in `lib/exercises/` for new features.
  */
-import type { Exercise } from './exercises/types';
+import type { Exercise } from './domain/exercise';
 /**
  * Represents a single musical note in the legacy system.
  * @internal
@@ -21,7 +21,7 @@ interface LegacyNote {
 /**
  * Interface for the legacy Exercise object.
  *
- * @deprecated Use Exercise from `\@/lib/exercises/types` instead.
+ * @deprecated Use Exercise from `\@/lib/domain/exercise` instead.
  * This type will be removed in v2.0.
  */
 export interface LegacyExercise {

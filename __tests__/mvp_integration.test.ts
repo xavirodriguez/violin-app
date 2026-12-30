@@ -1,17 +1,26 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { usePracticeStore } from '../stores/practice-store'
-import { Exercise } from '../lib/domain/exercise'
-import { NoteTechnique } from '../lib/technique-types'
+import type { Exercise } from '../lib/domain/exercise'
+import type { NoteTechnique } from '../lib/technique-types'
 
 const mockExercise: Exercise = {
   id: 'test-exercise',
   name: 'Test Exercise',
+  description: 'Test scale exercise',
   difficulty: 'Beginner',
   category: 'Scales',
+  scoreMetadata: {
+    clef: 'G',
+    timeSignature: { beats: 4, beatType: 4 },
+    keySignature: 0,
+  },
   notes: [
     { pitch: { step: 'A', octave: 4, alter: 0 }, duration: 4 },
     { pitch: { step: 'B', octave: 4, alter: 0 }, duration: 4 },
   ],
+  technicalGoals: ['Intonation'],
+  estimatedDuration: '2 mins',
+  technicalTechnique: 'Detache',
   musicXML: '',
 }
 
@@ -41,13 +50,11 @@ describe('MVP Integration', () => {
     const store = usePracticeStore.getState()
     store.loadExercise(mockExercise)
 
-    // START to set status to 'listening'
     store.internalUpdate({ type: 'START' })
 
-    // Simulate a note match
     store.internalUpdate({
       type: 'NOTE_MATCHED',
-      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true }
+      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true },
     })
 
     const state = usePracticeStore.getState()
@@ -59,25 +66,21 @@ describe('MVP Integration', () => {
     const store = usePracticeStore.getState()
     store.loadExercise(mockExercise)
 
-    // START to set status to 'listening'
     store.internalUpdate({ type: 'START' })
 
-    // Match first note
     store.internalUpdate({
       type: 'NOTE_MATCHED',
-      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true }
+      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true },
     })
 
-    // Simulate detection of next note to transition from 'correct' to 'listening'
     store.internalUpdate({
       type: 'NOTE_DETECTED',
-      payload: { pitch: 'B4', pitchHz: 493.88, cents: 0, timestamp: Date.now(), confidence: 1.0 }
+      payload: { pitch: 'B4', pitchHz: 493.88, cents: 0, timestamp: Date.now(), confidence: 1.0 },
     })
 
-    // Match second (last) note
     store.internalUpdate({
       type: 'NOTE_MATCHED',
-      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true }
+      payload: { technique: {} as unknown as NoteTechnique, isPerfect: true },
     })
 
     const state = usePracticeStore.getState()

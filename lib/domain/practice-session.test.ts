@@ -1,28 +1,38 @@
 import { describe, it, expect } from 'vitest'
 import { summarizeTechnique, toPersistedSession } from './practice-session'
-import { NoteTechnique } from '../technique-types'
+import type { Cents, Hz, NoteTechnique, Ratio01, TimestampMs } from '../technique-types'
 
 describe('practice-session domain', () => {
   const fullTechnique: NoteTechnique = {
-    vibrato: { present: true, rateHz: 5, widthCents: 20, regularity: 0.8 },
-    pitchStability: {
-      settlingStdCents: 5,
-      globalStdCents: 10,
-      driftCentsPerSec: 2,
-      inTuneRatio: 0.9,
+    vibrato: {
+      present: true,
+      rateHz: 5 as Hz,
+      widthCents: 20 as Cents,
+      regularity: 0.8 as Ratio01,
     },
-    attackRelease: { attackTimeMs: 100, pitchScoopCents: 5, releaseStability: 3 },
+    pitchStability: {
+      settlingStdCents: 5 as Cents,
+      globalStdCents: 10 as Cents,
+      averageCents: 0 as Cents,
+      driftCentsPerSec: 2,
+      inTuneRatio: 0.9 as Ratio01,
+    },
+    attackRelease: {
+      attackTimeMs: 100 as TimestampMs,
+      pitchScoopCents: 5 as Cents,
+      releaseStability: 3 as Cents,
+    },
     resonance: {
       suspectedWolf: false,
-      rmsBeatingScore: 0.1,
+      rmsBeatingScore: 0.1 as Ratio01,
       pitchChaosScore: 2,
-      lowConfRatio: 0.05,
+      lowConfRatio: 0.05 as Ratio01,
     },
     rhythm: { onsetErrorMs: 10, durationErrorMs: 20 },
     transition: {
-      transitionTimeMs: 50,
-      glissAmountCents: 10,
-      landingErrorCents: 5,
+      transitionTimeMs: 50 as TimestampMs,
+      glissAmountCents: 10 as Cents,
+      landingErrorCents: 5 as Cents,
       correctionCount: 0,
     },
   }

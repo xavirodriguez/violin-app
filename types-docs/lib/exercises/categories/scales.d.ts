@@ -12,7 +12,7 @@
  * This module follows the Suzuki method progression, starting with
  * tetrachords (4-note patterns) before progressing to full octaves.
  */
-import type { ExerciseData } from '../types';
+import type { ExerciseData } from '@/lib/domain/exercise';
 /**
  * Enhanced exercise data with violin-specific pedagogical information.
  */
@@ -34,14 +34,4 @@ interface ViolinExerciseData extends ExerciseData {
  * Follows a progressive pedagogical approach starting with single-string exercises.
  */
 export declare const scalesExercises: readonly ViolinExerciseData[];
-/**
- * Utility to get exercises by difficulty level.
- * Useful for progressive lesson planning.
- */
-export declare const getExercisesByDifficulty: (difficulty: "Beginner" | "Intermediate" | "Advanced") => ViolinExerciseData[];
-/**
- * Utility to get exercises by starting string.
- * Useful for focusing practice on specific strings.
- */
-export declare const getExercisesByString: (string: "G" | "D" | "A" | "E") => ViolinExerciseData[];
 export {};

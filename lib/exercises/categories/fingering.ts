@@ -1,4 +1,4 @@
-import type { ExerciseData } from '../types'
+import type { ExerciseData } from '@/lib/domain/exercise'
 import { parsePitch } from '../utils'
 
 const SCORE_METADATA_D = {
@@ -109,5 +109,5 @@ export const fingeringExercises: ExerciseData[] = [
       { pitch: parsePitch('B4'), duration: 4, annotations: { fingerNumber: 1 } },
       { pitch: parsePitch('A4'), duration: 8 },
     ],
-  }
+  },
 ]

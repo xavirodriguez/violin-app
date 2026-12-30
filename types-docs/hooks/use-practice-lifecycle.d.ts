@@ -11,6 +11,12 @@ interface LifecycleParams {
     scoreView: ScoreViewPort;
     status: PracticeStatus;
     currentNoteIndex: number;
+    hasExercise?: boolean;
+    isCountdownActive?: boolean;
+    isZenMode?: boolean;
+    onStartWithCountdown?: () => void;
+    onCancelCountdown?: () => void;
+    onRestartExercise?: () => void;
 }
 export declare function usePracticeLifecycle(params: LifecycleParams): void;
 export {};

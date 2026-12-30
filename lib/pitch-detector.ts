@@ -554,10 +554,7 @@ export class PitchDetector {
   detectZeroCrossing(buffer: Float32Array): number {
     let crossings = 0
     for (let i = 1; i < buffer.length; i++) {
-      if (
-        (buffer[i - 1] < 0 && buffer[i] >= 0) ||
-        (buffer[i - 1] > 0 && buffer[i] <= 0)
-      ) {
+      if ((buffer[i - 1] < 0 && buffer[i] >= 0) || (buffer[i - 1] > 0 && buffer[i] <= 0)) {
         crossings++
       }
     }
@@ -566,28 +563,6 @@ export class PitchDetector {
     const frequency = (numCycles * this.sampleRate) / buffer.length
     return frequency
   }
-}
-
-/**
- * Helper function to create a PitchDetector from a Web Audio API `AudioContext`.
- *
- * @remarks
- * This is a convenience factory function that extracts the correct sample rate from
- * the audio context, ensuring the `PitchDetector` is properly configured.
- *
- * @param audioContext - The `AudioContext` of the current audio pipeline.
- * @returns A new, correctly configured `PitchDetector` instance.
- */
-export function createPitchDetectorFromContext(audioContext: AudioContext): PitchDetector {
-  const sampleRate = audioContext.sampleRate
-  const detector = new PitchDetector(sampleRate)
-  const isContextValid = !!audioContext && sampleRate > 0
-
-  if (!isContextValid) {
-    throw new Error('Invalid audio context')
-  }
-
-  return detector
 }
 
 /**

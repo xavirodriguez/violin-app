@@ -1,4 +1,4 @@
-import type { ExerciseData } from '../types'
+import type { ExerciseData } from '@/lib/domain/exercise'
 import { parsePitch } from '../utils'
 
 /** Shared metadata for beginner rhythm exercises. @internal */
@@ -59,5 +59,5 @@ export const rhythmExercises: ExerciseData[] = [
       { pitch: parsePitch('D4'), duration: 4 },
       { pitch: parsePitch('D4'), duration: 4 },
     ],
-  }
+  },
 ]

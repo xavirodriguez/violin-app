@@ -2,9 +2,12 @@ import { PracticeStatus } from '@/lib/domain/practice';
 interface PracticeControlsProps {
     status: PracticeStatus;
     hasExercise: boolean;
+    exerciseName?: string;
+    indicatedBpm?: number;
     onStart: () => void;
     onStop: () => void;
     onRestart: () => void;
+    onOpenExercisePicker?: () => void;
     onPlayReference?: () => void;
     isReferencePlaying?: boolean;
     onToggleMetronome?: () => void;
@@ -17,7 +20,8 @@ interface PracticeControlsProps {
     totalNotes: number;
 }
 /**
- * Control bar for starting, stopping, and monitoring practice progress.
+ * Single compact horizontal control bar for Practice Studio (laptop & tablet).
+ * Keeps identical vertical height between ready and active states to prevent layout shift.
  */
 export declare function PracticeControls(props: PracticeControlsProps): import("react/jsx-runtime").JSX.Element;
 export {};

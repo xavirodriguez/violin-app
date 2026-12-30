@@ -1,8 +1,9 @@
 import { NoteTechnique, Observation } from '../technique-types';
 import { Exercise, Note as TargetNote } from './exercise';
-export type { TargetNote };
-export type { NoteResult, PracticeSession, LivePracticeSession, CompletedPracticeSession, PersistedPracticeSession, NoteTechniqueSummary, } from './practice-session';
-export { summarizeTechnique, toPersistedSession } from './practice-session';
+import { MetronomeConfig } from './audio';
+export type { TargetNote, MetronomeConfig };
+export type { NoteResult, PracticeSession, LivePracticeSession, CompletedPracticeSession, PersistedPracticeSession, } from './practice-session';
+export { toPersistedSession } from './practice-session';
 /**
  * Represents a note detected from the user's microphone input.
  *
@@ -35,6 +36,7 @@ export interface PracticeState {
     lastObservations?: Observation[];
     perfectNoteStreak: number;
     loopRegion?: LoopRegion;
+    metronome?: MetronomeConfig;
 }
 /**
  * Events that can modify the practice state.
@@ -78,6 +80,12 @@ export type PracticeEvent = {
         success: boolean;
         precision: number;
     };
+} | {
+    type: 'UPDATE_METRONOME';
+    payload: Partial<MetronomeConfig>;
+} | {
+    type: 'UPDATE_LOOP_REGION';
+    payload: Partial<LoopRegion>;
 };
 /**
  * Lifetime statistics for an individual exercise.
@@ -101,13 +109,6 @@ export interface Achievement {
     unlockedAtMs: number;
 }
 /**
- * Defines the tolerance boundaries for matching a note.
- */
-export interface MatchHysteresis {
-    enter: number;
-    exit: number;
-}
-/**
  * Represents a region of the exercise selected for looping.
  */
 export interface LoopRegion {
@@ -126,7 +127,7 @@ export interface AttemptResult {
     timestamp: number;
     precision: number;
     tempo: number;
-    notes: any[];
+    notes: unknown[];
 }
 /**
  * Events triggered by the UI to interact with the practice session.
@@ -153,10 +154,10 @@ export type PracticeUIEvent = {
     payload: {
         exercise: Exercise;
     };
+} | {
+    type: 'UPDATE_METRONOME';
+    payload: Partial<MetronomeConfig>;
+} | {
+    type: 'UPDATE_LOOP_REGION';
+    payload: Partial<LoopRegion>;
 };
-/**
- * Re-exporting pure functions from practice-core to domain for consolidation
- * while keeping practice-core as the implementation source.
- */
-export { formatPitchName, isMatch, reducePracticeEvent } from '../practice-core';
-export { MusicalNote, assertValidNoteName } from '../practice-core';

@@ -1,9 +1,4 @@
-/**
- * SheetMusicContainer
- *
- * Manages the display and annotations for the exercise sheet music.
- */
-import { PracticeState } from '@/lib/domain/practice';
+import { PracticeState, DetectedNote } from '@/lib/domain/practice';
 import { ScoreViewPort } from '@/lib/ports/score-view.port';
 interface SheetMusicContainerProps {
     status: string;
@@ -18,6 +13,8 @@ interface SheetMusicContainerProps {
         applyHeatmap?: (precisionMap: Record<number, number>) => void;
     };
     currentNoteIndex: number;
+    lastDetectedNote?: DetectedNote;
+    centsTolerance?: number;
 }
 export declare function SheetMusicContainer(props: SheetMusicContainerProps): import("react/jsx-runtime").JSX.Element;
 export {};

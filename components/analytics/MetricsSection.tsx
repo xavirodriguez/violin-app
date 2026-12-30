@@ -22,18 +22,8 @@ export function MetricsSection(props: MetricsSectionProps) {
   return (
     <TooltipProvider delayDuration={300}>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard
-          icon="🔥"
-          value={nf.format(streak)}
-          label={t.streak}
-          tooltip={t.streakTip}
-        />
-        <MetricCard
-          icon="⏱️"
-          value={formattedToday}
-          label={t.today}
-          tooltip={t.todayTip}
-        />
+        <MetricCard icon="🔥" value={nf.format(streak)} label={t.streak} tooltip={t.streakTip} />
+        <MetricCard icon="⏱️" value={formattedToday} label={t.today} tooltip={t.todayTip} />
         <MetricCard
           icon="✓"
           value={nf.format(totalSessions)}

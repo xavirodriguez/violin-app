@@ -26,7 +26,8 @@ const COPY = {
     sysDesc:
       'Abre los ajustes de sonido del equipo y verifica que el dispositivo de entrada elegido reciba señal.',
     browserTitle: 'Guía del navegador',
-    browserDesc: 'En Chrome: Configuración › Privacidad y seguridad › Configuración del sitio › Micrófono.',
+    browserDesc:
+      'En Chrome: Configuración › Privacidad y seguridad › Configuración del sitio › Micrófono.',
     retry: 'Ya lo arreglé, reintentar',
     reload: 'Último recurso: recargar la aplicación',
   },
@@ -59,7 +60,7 @@ export function AudioTroubleshooter({ error, onRetry }: AudioTroubleshooterProps
   return (
     <Card
       role="alert"
-      className="border-amber-500/30 bg-card mx-auto max-w-2xl space-y-6 border p-6 shadow-lg"
+      className="bg-card mx-auto max-w-2xl space-y-6 border border-amber-500/30 p-6 shadow-lg"
     >
       <div className="space-y-3 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-400">
@@ -117,7 +118,7 @@ function SolutionItem({
 }) {
   return (
     <div className="border-border bg-muted/30 flex gap-3 rounded-lg border p-3.5">
-      <div className="bg-card text-amber-400 flex h-9 w-9 shrink-0 items-center justify-center rounded-md">
+      <div className="bg-card flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-amber-400">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </div>
       <div>

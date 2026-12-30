@@ -7,7 +7,7 @@
  * rhythm, string crossing) to recognizable melodies, increasing engagement
  * and musicality.
  */
-import type { ExerciseData } from '../types';
+import type { ExerciseData } from '@/lib/domain/exercise';
 /**
  * List of beginner exercises featuring song fragments.
  */

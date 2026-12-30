@@ -1,8 +1,8 @@
 export type PitchDebugEvent = {
     stage: 'raw_audio';
     rms: number;
-    isNormalized?: boolean;
     timestamp: number;
+    isNormalized?: boolean;
 } | {
     stage: 'yin_normalized';
     originalRms: number;
@@ -13,23 +13,23 @@ export type PitchDebugEvent = {
     threshold: number;
     timestamp: number;
 } | {
+    stage: 'yin_detected';
+    pitchHz: number;
+    confidence: number;
+    rms: number;
+    timestamp: number;
+    isNormalized?: boolean;
+} | {
     stage: 'yin_no_pitch';
     rms: number;
     confidence: number;
-    isNormalized?: boolean;
     timestamp: number;
+    isNormalized?: boolean;
 } | {
     stage: 'yin_out_of_range';
     pitchHz: number;
     minHz: number;
     maxHz: number;
-    timestamp: number;
-} | {
-    stage: 'yin_detected';
-    pitchHz: number;
-    confidence: number;
-    rms: number;
-    isNormalized?: boolean;
     timestamp: number;
 } | {
     stage: 'quality_rejected';

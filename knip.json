@@ -3,5 +3,8 @@
   "entry": ["public/sw.js", "public/workers/**/*.ts"],
   "ignore": ["types-docs/**"],
   "ignoreDependencies": ["postcss-load-config"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "components/ui/**": ["exports", "types"]
+  }
 }

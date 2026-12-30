@@ -218,10 +218,7 @@ function MetronomeTempoControl({
         onClick={onToggleMetronome}
         size="sm"
         variant={isMetronomeActive ? 'default' : 'ghost'}
-        className={cn(
-          'h-7 gap-1 px-2 transition-colors',
-          visualBeat && 'ring-primary ring-2',
-        )}
+        className={cn('h-7 gap-1 px-2 transition-colors', visualBeat && 'ring-primary ring-2')}
         disabled={disabled}
         aria-label={copy.toggleMetronome}
         aria-pressed={isMetronomeActive}

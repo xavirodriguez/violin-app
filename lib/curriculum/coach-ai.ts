@@ -17,7 +17,10 @@ export class CoachAIService {
   /**
    * Generates a collection of insights based on user progress and mastery.
    */
-  static getInsights(progress: UserProgress, mastery: Record<string, ObjectiveMastery>): CoachInsight[] {
+  static getInsights(
+    progress: UserProgress,
+    mastery: Record<string, ObjectiveMastery>,
+  ): CoachInsight[] {
     const insights: CoachInsight[] = []
 
     // 1. Analyze Streak & Consistency
@@ -26,14 +29,14 @@ export class CoachAIService {
         title: `${progress.currentStreak}-Day Streak!`,
         message: `You're building incredible momentum. Consistency is the secret to mastering the violin. Keep that bow moving every day!`,
         type: 'celebration',
-        persona: 'The Motivator'
+        persona: 'The Motivator',
       })
     } else if (progress.currentStreak === 0 && progress.totalPracticeSessions > 0) {
       insights.push({
         title: 'Welcome Back!',
         message: `It's great to see you with the violin again. Don't worry about the break—let's start with some easy open strings to find your tone again.`,
         type: 'encouragement',
-        persona: 'The Encourager'
+        persona: 'The Encourager',
       })
     }
 
@@ -43,26 +46,26 @@ export class CoachAIService {
         title: 'Focus on the Pulse',
         message: `Your ears are sharp and your intonation is excellent! To reach the next level, try practicing with the metronome at 60 BPM to lock in your rhythm.`,
         type: 'tip',
-        persona: 'The Technical Sage'
+        persona: 'The Technical Sage',
       })
     } else if (progress.rhythmSkill > progress.intonationSkill + 15) {
       insights.push({
         title: 'Refining the Pitch',
         message: `Your sense of time is solid. You've got a great pulse! Let's focus on left-hand precision—maybe try a few extra minutes of Tetrachord practice today.`,
         type: 'tip',
-        persona: 'The Technical Sage'
+        persona: 'The Technical Sage',
       })
     }
 
     // 3. Mastery Trends
-    const decliningSkills = Object.values(mastery).filter(m => m.trend === 'down')
+    const decliningSkills = Object.values(mastery).filter((m) => m.trend === 'down')
     if (decliningSkills.length > 0) {
       const skillName = decliningSkills[0].objectiveId.replace(/-/g, ' ')
       insights.push({
         title: 'Refreshing Foundations',
         message: `It looks like your precision in "${skillName}" has slipped slightly. A quick 2-minute review today will bring it right back to 100%.`,
         type: 'warning',
-        persona: 'The Technical Sage'
+        persona: 'The Technical Sage',
       })
     }
 
@@ -72,7 +75,7 @@ export class CoachAIService {
         title: 'Rising Virtuoso',
         message: `Your overall precision is outstanding. You're ready for more expressive challenges. Have you explored the Phrasing unit yet?`,
         type: 'celebration',
-        persona: 'The Motivator'
+        persona: 'The Motivator',
       })
     }
 
@@ -82,7 +85,7 @@ export class CoachAIService {
         title: 'Ready for Practice',
         message: `Every session counts. Grab your violin, tune up, and let's make some beautiful music today!`,
         type: 'encouragement',
-        persona: 'The Encourager'
+        persona: 'The Encourager',
       })
     }
 

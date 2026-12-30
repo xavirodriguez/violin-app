@@ -4,7 +4,7 @@
  * This file aggregates raw exercise data from various categories,
  * processes them to generate MusicXML, and exports the final collection.
  */
-import type { Exercise } from './types';
+import type { Exercise } from '@/lib/domain/exercise';
 /**
  * A comprehensive collection of all exercises available in the application.
  *

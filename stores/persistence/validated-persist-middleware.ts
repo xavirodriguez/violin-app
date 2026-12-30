@@ -60,7 +60,7 @@ export const validatedPersist = <T>(
   schema: z.ZodType<Partial<T>>,
   config: StateCreator<T, [], []>,
   options: PersistOptions<T, unknown>,
-): StateCreator<T, [], []> => {
+): StateCreator<T, [], [['zustand/persist', unknown]]> => {
   return persist(
     (set, get, api) => {
       return config(set, get, api)
@@ -78,5 +78,5 @@ export const validatedPersist = <T>(
         }) as T
       },
     },
-  ) as StateCreator<T, [], []>
+  ) as StateCreator<T, [], [['zustand/persist', unknown]]>
 }

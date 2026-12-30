@@ -40,6 +40,9 @@ const isProduction = process.env.NODE_ENV === 'production'
  */
 function log(payload: LogPayload): void {
   const { msg, level = 'info', err, context, code } = payload
+  if (process.env.NODE_ENV === 'test' && level === 'debug' && process.env.DEBUG_LOGS !== '1') {
+    return
+  }
   const appError: AppError | undefined = err ? toAppError(err) : undefined
   const logParams = { msg, level, appError, context, code }
 

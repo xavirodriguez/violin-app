@@ -53,21 +53,6 @@ function isEligibleForUnlock(params: {
 }
 
 /**
- * Retrieves the full definition of an achievement by its unique identifier.
- *
- * @param id - The achievement ID to look up.
- * @returns The definition object or undefined if not found.
- */
-export function getAchievementDefinition(id: string): AchievementDefinition | undefined {
-  const definitions = ACHIEVEMENT_DEFINITIONS
-  const targetId = id
-  const result = definitions.find((def) => def.id === targetId)
-  const finalResult = result ?? undefined
-
-  return finalResult
-}
-
-/**
  * Calculates the progress percentage (0–100) towards unlocking an achievement.
  *
  * @param definition - The achievement definition to evaluate.
@@ -178,24 +163,4 @@ function parseTargetFromId(id: string, prefix: string): number {
   const result = Number.isFinite(num) ? num : 0
 
   return result
-}
-
-/**
- * Groups all available achievements by their respective categories.
- *
- * @returns A record mapping category names to arrays of definitions.
- */
-export function getAllAchievementsByCategory(): Record<string, AchievementDefinition[]> {
-  const grouped: Record<string, AchievementDefinition[]> = {}
-  const allDefinitions = ACHIEVEMENT_DEFINITIONS
-
-  for (const achievement of allDefinitions) {
-    const category = achievement.category
-    if (!grouped[category]) {
-      grouped[category] = []
-    }
-    grouped[category].push(achievement)
-  }
-
-  return grouped
 }

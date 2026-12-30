@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { generateMusicXML } from './musicxml-builder'
-import { ExerciseData } from './types'
+import type { ExerciseData } from '@/lib/domain/exercise'
 
 describe('MusicXMLBuilder', () => {
   it('should generate valid MusicXML for a simple scale', () => {

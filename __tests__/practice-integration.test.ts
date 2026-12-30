@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { usePracticeStore } from '../stores/practice-store'
-import type { Exercise } from '../lib/exercises/types'
+import type { Exercise } from '../lib/domain/exercise'
 
 vi.mock('@/lib/infrastructure/audio-manager', () => ({
   audioManager: {
@@ -22,7 +22,9 @@ vi.mock('@/lib/pitch-detector', () => {
   }))
   return {
     PitchDetector: MockDetector,
-    createPitchDetectorForDifficulty: vi.fn().mockImplementation(() => new (MockDetector as unknown as { new (): unknown })()),
+    createPitchDetectorForDifficulty: vi
+      .fn()
+      .mockImplementation(() => new (MockDetector as unknown as { new (): unknown })()),
   }
 })
 
@@ -92,13 +94,23 @@ describe('Practice Store Integration', () => {
     // The reducer requires 'listening' or 'validating' to accept NOTE_MATCHED
     // We need to trigger START through internalUpdate because store.start() fails in test due to constructors/mocks
     store.internalUpdate({ type: 'START', payload: { startIndex: 0 } })
-    store.internalUpdate({ type: 'NOTE_DETECTED', payload: { pitch: 'A4', pitchHz: 440, cents: 0, confidence: 1, timestamp: Date.now() } })
+    store.internalUpdate({
+      type: 'NOTE_DETECTED',
+      payload: { pitch: 'A4', pitchHz: 440, cents: 0, confidence: 1, timestamp: Date.now() },
+    })
 
     const state1 = usePracticeStore.getState().practiceState
     expect(state1?.currentIndex).toBe(0)
     expect(state1?.status).toBe('listening')
 
-    store.internalUpdate({ type: 'NOTE_MATCHED', payload: { isPerfect: true, technique: {} } as unknown as Parameters<typeof store.internalUpdate>[0] extends { type: 'NOTE_MATCHED', payload: infer P } ? P : never })
+    store.internalUpdate({
+      type: 'NOTE_MATCHED',
+      payload: { isPerfect: true, technique: {} } as unknown as Parameters<
+        typeof store.internalUpdate
+      >[0] extends { type: 'NOTE_MATCHED'; payload: infer P }
+        ? P
+        : never,
+    })
 
     const state2 = usePracticeStore.getState().practiceState
     expect(state2?.currentIndex).toBe(1)
@@ -108,13 +120,23 @@ describe('Practice Store Integration', () => {
     const store = usePracticeStore.getState()
     store.loadExercise(mockExercise)
     store.internalUpdate({ type: 'START', payload: { startIndex: 0 } })
-    store.internalUpdate({ type: 'NOTE_DETECTED', payload: { pitch: 'A4', pitchHz: 440, cents: 0, confidence: 1, timestamp: Date.now() } })
+    store.internalUpdate({
+      type: 'NOTE_DETECTED',
+      payload: { pitch: 'A4', pitchHz: 440, cents: 0, confidence: 1, timestamp: Date.now() },
+    })
 
     // Jump to last note (index 1)
     store.internalUpdate({ type: 'JUMP_TO_NOTE', payload: { index: 1 } })
     expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(1)
 
-    store.internalUpdate({ type: 'NOTE_MATCHED', payload: { isPerfect: true, technique: {} } as unknown as Parameters<typeof store.internalUpdate>[0] extends { type: 'NOTE_MATCHED', payload: infer P } ? P : never })
+    store.internalUpdate({
+      type: 'NOTE_MATCHED',
+      payload: { isPerfect: true, technique: {} } as unknown as Parameters<
+        typeof store.internalUpdate
+      >[0] extends { type: 'NOTE_MATCHED'; payload: infer P }
+        ? P
+        : never,
+    })
 
     expect(usePracticeStore.getState().practiceState?.status).toBe('completed')
   })

@@ -7,7 +7,7 @@
  */
 
 import { create } from 'zustand'
-import { MusicalNote } from '@/lib/domain/practice'
+import { MusicalNote } from '@/lib/practice-core'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { toAppError, ERROR_CODES, AppError } from '@/lib/errors/app-error'
 import { logger } from '@/lib/observability/logger'
@@ -305,7 +305,7 @@ async function executeAudioInit(params: {
   try {
     // Strategy 1: Use flexible constraints (AGC might help quiet mics)
     const { context } = await audioManager.initialize(deviceId ?? undefined, {
-       autoGainControl: true
+      autoGainControl: true,
     })
     const isStale = isSessionStale(get().state, token)
     if (isStale) return await handleStaleSuccess()

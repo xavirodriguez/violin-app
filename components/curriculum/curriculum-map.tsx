@@ -137,7 +137,9 @@ function UnitSection({
                 disabled={!lesson.isUnlocked}
                 onClick={() => onStartLesson(lesson)}
                 aria-label={
-                  lesson.isUnlocked ? `${lesson.title} — ${labels.openInPractice}` : `${lesson.title} — ${labels.locked}`
+                  lesson.isUnlocked
+                    ? `${lesson.title} — ${labels.openInPractice}`
+                    : `${lesson.title} — ${labels.locked}`
                 }
                 className={cn(
                   'focus-visible:ring-ring flex w-full items-center justify-between rounded-lg border p-3 text-left transition-[background-color,border-color] focus-visible:ring-2 focus-visible:outline-none',
@@ -188,8 +190,14 @@ function UnitSection({
               </p>
               <ul className="grid grid-cols-1 gap-1">
                 {unit.learningObjectives.map((obj) => (
-                  <li key={obj.id} className="text-muted-foreground flex items-center gap-2 text-xs">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+                  <li
+                    key={obj.id}
+                    className="text-muted-foreground flex items-center gap-2 text-xs"
+                  >
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+                      aria-hidden="true"
+                    />
                     {obj.label}
                   </li>
                 ))}

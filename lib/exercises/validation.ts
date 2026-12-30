@@ -1,4 +1,4 @@
-import { Exercise, NoteDuration } from './types'
+import type { Exercise, NoteDuration } from '@/lib/domain/exercise'
 import { isExercise } from '../domain/type-guards'
 import { AppError, ERROR_CODES } from '../errors/app-error'
 

@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "declarationDir": "types-docs",
+    "incremental": false
+  },
+  "exclude": [
+    "node_modules",
+    "types-docs",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "__tests__/**",
+    "e2e/**"
+  ]
+}

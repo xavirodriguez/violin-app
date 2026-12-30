@@ -1,5 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { usePracticeStore, createSafeSet } from '@/stores/practice-store'
+import type { PracticeEvent } from '@/lib/practice-core'
+import type { Exercise } from '@/lib/domain/exercise'
+
+function createFixtureExercise(noteCount: number): Exercise {
+  return {
+    id: 'test',
+    name: 'Test',
+    description: 'Fixture exercise',
+    difficulty: 'Beginner',
+    category: 'Open Strings',
+    scoreMetadata: {
+      clef: 'G',
+      timeSignature: { beats: 4, beatType: 4 },
+      keySignature: 0,
+    },
+    notes: Array.from({ length: noteCount }, () => ({
+      pitch: { step: 'A', octave: 4, alter: 0 },
+      duration: 4 as const,
+    })),
+    technicalGoals: [],
+    estimatedDuration: '1 min',
+    technicalTechnique: 'Intonation',
+    musicXML: '',
+  }
+}
 
 describe('TASK-15 · sessionToken anti-stale', () => {
   beforeEach(() => {
@@ -7,7 +32,7 @@ describe('TASK-15 · sessionToken anti-stale', () => {
     usePracticeStore.setState({
       practiceState: {
         status: 'listening',
-        exercise: { id: 'test', name: 'Test', difficulty: 'Beginner', musicXML: '', notes: [{}] } as unknown as never,
+        exercise: createFixtureExercise(1),
         currentIndex: 0,
         detectionHistory: [],
         perfectNoteStreak: 0,
@@ -21,10 +46,8 @@ describe('TASK-15 · sessionToken anti-stale', () => {
     const staleToken = 'old-token'
     const currentToken = 'new-token'
 
-    // Set current token in store
     usePracticeStore.setState({ sessionToken: currentToken })
 
-    // Create a safeSet bound to the stale token
     const safeSetStale = createSafeSet({
       set: (partial) => usePracticeStore.setState(partial),
       get: () => usePracticeStore.getState(),
@@ -32,16 +55,14 @@ describe('TASK-15 · sessionToken anti-stale', () => {
     })
 
     const initialState = usePracticeStore.getState().practiceState
+    if (!initialState) throw new Error('Expected initial practiceState')
 
-    // Try to update using safeSet with stale token
     safeSetStale({
-      practiceState: { ...(initialState as object), currentIndex: 99 } as unknown as never,
+      practiceState: { ...initialState, currentIndex: 99 },
     })
 
-    // Should NOT have updated
     expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(0)
 
-    // Create a safeSet with the current token
     const safeSetCurrent = createSafeSet({
       set: (partial) => usePracticeStore.setState(partial),
       get: () => usePracticeStore.getState(),
@@ -49,42 +70,38 @@ describe('TASK-15 · sessionToken anti-stale', () => {
     })
 
     safeSetCurrent({
-      practiceState: { ...(initialState as object), currentIndex: 5 } as unknown as never,
+      practiceState: { ...initialState, currentIndex: 5 },
     })
 
-    // Should HAVE updated
     expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(5)
   })
 
   it('internalUpdate should use session token if provided (simulated)', () => {
-      // In our current store, internalUpdate doesn't take a token yet,
-      // but we can verify the safeSet utility works as expected for async processes.
-      const token = 'active-token';
-      usePracticeStore.setState({
-          sessionToken: token,
-          practiceState: {
-            status: 'listening',
-            exercise: { id: 'test', name: 'Test', difficulty: 'Beginner', musicXML: '', notes: [{}, {}, {}] } as unknown as never,
-            currentIndex: 0,
-            detectionHistory: [],
-            perfectNoteStreak: 0,
-            holdDuration: 0,
-          }
-      });
+    const token = 'active-token'
+    usePracticeStore.setState({
+      sessionToken: token,
+      practiceState: {
+        status: 'listening',
+        exercise: createFixtureExercise(3),
+        currentIndex: 0,
+        detectionHistory: [],
+        perfectNoteStreak: 0,
+        holdDuration: 0,
+      },
+    })
 
-      const safeUpdate = (event: Parameters<typeof usePracticeStore.getState>['0']['internalUpdate'] extends (e: infer E, ...args: unknown[]) => unknown ? E : unknown) => {
-          const { sessionToken } = usePracticeStore.getState();
-          if (sessionToken === token) {
-              usePracticeStore.getState().internalUpdate(event);
-          }
-      };
+    const safeUpdate = (event: PracticeEvent) => {
+      const { sessionToken } = usePracticeStore.getState()
+      if (sessionToken === token) {
+        usePracticeStore.getState().internalUpdate(event)
+      }
+    }
 
-      safeUpdate({ type: 'JUMP_TO_NOTE', payload: { index: 1 } });
-      expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(1);
+    safeUpdate({ type: 'JUMP_TO_NOTE', payload: { index: 1 } })
+    expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(1)
 
-      usePracticeStore.setState({ sessionToken: 'different-token' });
-      safeUpdate({ type: 'JUMP_TO_NOTE', payload: { index: 2 } });
-      // Should still be 1
-      expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(1);
-  });
+    usePracticeStore.setState({ sessionToken: 'different-token' })
+    safeUpdate({ type: 'JUMP_TO_NOTE', payload: { index: 2 } })
+    expect(usePracticeStore.getState().practiceState?.currentIndex).toBe(1)
+  })
 })
