@@ -14,17 +14,13 @@ import { PracticeTimeSection } from './analytics/PracticeTimeSection'
 import { HeatmapSection } from './analytics/HeatmapSection'
 import { AchievementGallery } from './analytics/AchievementGallery'
 import { PracticeHistoryList } from './analytics/PracticeHistoryList'
-import { CurriculumMap } from './curriculum/curriculum-map'
-
-interface AnalyticsDashboardProps {
-  onOpenPractice?: () => void
-}
 
 /**
- * Organized progress dashboard with clear sub-tabs (Overview, Roadmap, Achievements)
+ * Organized progress dashboard with clear sub-tabs (Overview, Achievements)
  * to keep vertical scrolling manageable and avoid duplicate sections.
+ * The learning path lives in the Exercises destination.
  */
-export function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps) {
+export function AnalyticsDashboard() {
   const { progress, getTodayStats, getStreakInfo, getSessionHistory } = useAnalyticsStore()
   const language = usePreferencesStore((s) => s.language)
   const t = useTranslation(language).analytics
@@ -51,7 +47,6 @@ export function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps) 
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList>
           <TabsTrigger value="overview">{t.tabOverview}</TabsTrigger>
-          <TabsTrigger value="roadmap">{t.tabRoadmap}</TabsTrigger>
           <TabsTrigger value="achievements">{t.tabAchievements}</TabsTrigger>
         </TabsList>
 
@@ -73,13 +68,6 @@ export function AnalyticsDashboard({ onOpenPractice }: AnalyticsDashboardProps) 
           <PracticeTimeSection data={practiceTimeData} />
           <HeatmapSection data={heatmapData} />
           <PracticeHistoryList />
-        </TabsContent>
-
-        <TabsContent
-          value="roadmap"
-          className="focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <CurriculumMap onStartExercise={onOpenPractice} />
         </TabsContent>
 
         <TabsContent
