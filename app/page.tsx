@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { TunerMode } from '@/components/tuner-mode'
 import { PracticeMode } from '@/components/practice-mode'
+import { ExercisesScreen } from '@/components/exercises/exercises-screen'
 import { AnalyticsDashboard } from '@/components/analytics-dashboard'
 import SettingsPanel from '@/components/settings-dialog'
 import {
@@ -17,7 +18,13 @@ import { INITIAL_CURRICULUM } from '@/lib/curriculum/content'
 import { allExercises } from '@/lib/exercises'
 import { cn } from '@/lib/utils'
 
-const VALID_DESTINATIONS: readonly AppDestination[] = ['practice', 'tuner', 'dashboard', 'settings']
+const VALID_DESTINATIONS: readonly AppDestination[] = [
+  'practice',
+  'exercises',
+  'tuner',
+  'dashboard',
+  'settings',
+]
 
 function destinationFromTab(tab: string | null): AppDestination | null {
   if (!tab) return null
@@ -121,10 +128,11 @@ export default function Home() {
         {isPractice && (
           <PracticeMode initialZenMode={isZenMode} onZenModeChange={handleZenModeChange} />
         )}
-        {destination === 'tuner' && <TunerMode />}
-        {destination === 'dashboard' && (
-          <AnalyticsDashboard onOpenPractice={() => handleDestinationChange('practice')} />
+        {destination === 'exercises' && (
+          <ExercisesScreen onOpenPractice={() => handleDestinationChange('practice')} />
         )}
+        {destination === 'tuner' && <TunerMode />}
+        {destination === 'dashboard' && <AnalyticsDashboard />}
         {destination === 'settings' && <SettingsPanel />}
       </main>
 

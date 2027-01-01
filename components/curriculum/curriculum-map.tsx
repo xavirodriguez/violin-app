@@ -17,14 +17,14 @@ interface CurriculumMapProps {
 }
 
 /**
- * Interactive learning roadmap that loads the chosen lesson directly into Practice Studio
- * and navigates back to the Practice tab.
+ * Interactive learning path that loads the chosen lesson directly into Practice Studio
+ * and notifies the caller so it can open the Practice destination.
  */
 export function CurriculumMap({ onStartExercise }: CurriculumMapProps) {
   const { units } = useCurriculumStore()
   const loadExercise = usePracticeStore((s) => s.loadExercise)
   const language = usePreferencesStore((s) => s.language)
-  const t = useTranslation(language).analytics
+  const t = useTranslation(language).exercises
 
   const handleStartLesson = (lesson: Lesson) => {
     const exercise = allExercises.find((ex) => ex.id === lesson.exerciseId)
@@ -74,7 +74,7 @@ function UnitSection({
 }: {
   unit: CurriculumUnit
   index: number
-  labels: ReturnType<typeof useTranslation>['analytics']
+  labels: ReturnType<typeof useTranslation>['exercises']
   onStartLesson: (l: Lesson) => void
 }) {
   const completedCount = unit.lessons.filter((l) => l.isCompleted).length

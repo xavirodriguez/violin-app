@@ -41,5 +41,6 @@ export function useExerciseLibrary() {
     filtered,
     recommended,
     exerciseStats: progress.exerciseStats,
+    completedIds: progress.exercisesCompleted ?? [],
   }
 }

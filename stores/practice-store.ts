@@ -255,17 +255,21 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   stop: async (options) => {
     clearCountdownTimer()
     practiceService.stop()
+    const exerciseIdAtStop = get().exercise?.id
     await audioManager.cleanup()
     if (useAnalyticsStore.getState().currentSession) {
       useAnalyticsStore.setState({ currentSession: undefined })
     }
     const currentPracticeState = get().practiceState
+    // A different exercise may have been loaded while audio cleanup was pending;
+    // in that case the old paused flag must not carry over to the new selection.
+    const isSameExercise = get().exercise?.id === exerciseIdAtStop
     set({
       status: 'ready',
       analyser: undefined,
       sessionToken: undefined,
       countdown: null,
-      paused: options?.paused === true,
+      paused: options?.paused === true && isSameExercise,
       practiceState: currentPracticeState
         ? {
             ...currentPracticeState,

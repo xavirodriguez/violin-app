@@ -1,11 +1,11 @@
 'use client'
 
-import { LayoutDashboard, Music, Settings, Target } from 'lucide-react'
+import { LayoutDashboard, Library, Music, Settings, Target } from 'lucide-react'
 import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-export type AppDestination = 'practice' | 'tuner' | 'dashboard' | 'settings'
+export type AppDestination = 'practice' | 'exercises' | 'tuner' | 'dashboard' | 'settings'
 
 interface AppBottomNavigationProps {
   value: AppDestination
@@ -13,7 +13,7 @@ interface AppBottomNavigationProps {
 }
 
 /**
- * Persistent bottom navigation for the four main destinations.
+ * Persistent bottom navigation for the five main destinations.
  * Sits outside the scrollable region of each destination and respects device safe areas.
  */
 export function AppBottomNavigation({ value, onChange }: AppBottomNavigationProps) {
@@ -22,6 +22,7 @@ export function AppBottomNavigation({ value, onChange }: AppBottomNavigationProp
 
   const items = [
     { id: 'practice', label: t.common.practice, icon: Music },
+    { id: 'exercises', label: t.common.exercises, icon: Library },
     { id: 'tuner', label: t.tuner.title, icon: Target },
     { id: 'dashboard', label: t.common.progress, icon: LayoutDashboard },
     { id: 'settings', label: t.settings.title, icon: Settings },
@@ -36,7 +37,7 @@ export function AppBottomNavigation({ value, onChange }: AppBottomNavigationProp
       aria-label={t.common.mainNav}
       className="border-border bg-card shrink-0 border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
     >
-      <ul className="mx-auto grid max-w-2xl grid-cols-4">
+      <ul className="mx-auto grid max-w-3xl grid-cols-5">
         {items.map((item) => {
           const isActive = value === item.id
           const Icon = item.icon
@@ -47,7 +48,7 @@ export function AppBottomNavigation({ value, onChange }: AppBottomNavigationProp
                 onClick={() => onChange(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'focus-visible:ring-ring relative flex min-h-16 w-full flex-col items-center justify-center gap-1 px-2 py-2 text-xs transition-colors focus-visible:ring-2 focus-visible:-outline-offset-2 focus-visible:outline-none',
+                  'focus-visible:ring-ring relative flex min-h-16 w-full flex-col items-center justify-center gap-1 px-0.5 py-2 text-[11px] transition-colors focus-visible:ring-2 focus-visible:-outline-offset-2 focus-visible:outline-none sm:px-2 sm:text-xs',
                   isActive
                     ? 'text-primary font-semibold'
                     : 'text-muted-foreground hover:text-foreground font-medium',
