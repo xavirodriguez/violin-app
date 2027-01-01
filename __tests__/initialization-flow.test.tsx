@@ -19,7 +19,9 @@ vi.mock('@/hooks/use-osmd-safe', () => ({
     resetCursor: vi.fn(),
     advanceCursor: vi.fn(),
     highlightCurrentNote: vi.fn(),
+    highlightRange: vi.fn(),
     applyHeatmap: vi.fn(),
+    setZoom: vi.fn(),
     onNoteClick: vi.fn(),
     osmd: null,
     scoreView: {
@@ -46,7 +48,7 @@ describe('Initialization Flow Verification (Practice Studio)', () => {
     usePreferencesStore.getState().setLanguage('es')
   })
 
-  it('auto-loads the first exercise and shows the compact Practice Studio controls immediately', async () => {
+  it('auto-loads the first exercise and keeps score, fingerboard and start control visible together', async () => {
     render(<PracticeMode />)
 
     await waitFor(() => {
@@ -58,8 +60,14 @@ describe('Initialization Flow Verification (Practice Studio)', () => {
     const startButton = await screen.findByRole('button', { name: /empezar/i })
     expect(startButton).toBeTruthy()
 
-    // Exercise picker button replaces the heavy inline ExerciseLibrary
-    const pickerButton = screen.getByRole('button', { name: new RegExp(allExercises[0].name, 'i') })
-    expect(pickerButton).toBeTruthy()
+    // Exercise context lives in the score header instead of a global header
+    expect(screen.getByText(new RegExp(allExercises[0].name, 'i'))).toBeTruthy()
+
+    // Score and fingerboard are rendered at the same time
+    expect(await screen.findByTestId('score-region')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /diapasón/i })).toBeTruthy()
+
+    // Secondary tools moved behind the contextual options button
+    expect(screen.getByRole('button', { name: /opciones de práctica/i })).toBeTruthy()
   })
 })

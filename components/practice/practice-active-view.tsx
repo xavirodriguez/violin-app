@@ -9,7 +9,9 @@ import type { Observation } from '@/lib/technique-types'
 const DEFAULT_CENTS_TOLERANCE = 25
 
 /**
- * View displaying real-time feedback and fingerboard visualization during practice.
+ * Performance panel: compact live feedback plus the fingerboard.
+ * The fingerboard stays visible in every mode (including focus/zen mode) so the
+ * target string and finger position are never hidden.
  */
 export function PracticeActiveView({
   status,
@@ -19,7 +21,6 @@ export function PracticeActiveView({
   liveObservations,
   holdDuration,
   perfectNoteStreak,
-  zenMode,
   centsTolerance = DEFAULT_CENTS_TOLERANCE,
 }: {
   status: string
@@ -29,19 +30,16 @@ export function PracticeActiveView({
   liveObservations?: Observation[]
   holdDuration?: number
   perfectNoteStreak?: number
-  zenMode: boolean
+  zenMode?: boolean
   centsTolerance?: number
 }) {
-  if (status === 'completed' || !targetNote || !targetPitchName) return <></>
+  if (status === 'completed' || !targetNote || !targetPitchName) return null
 
   return (
-    <div
-      className={
-        zenMode ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 items-stretch gap-4 md:grid-cols-2'
-      }
-    >
-      <Card className="flex min-h-[210px] flex-col justify-center p-5 md:p-6">
+    <div className="split:min-h-0 split:flex-1 flex shrink-0 flex-col gap-2">
+      <Card className="shrink-0 px-3 py-2 sm:px-4">
         <PracticeFeedback
+          compact
           targetNote={targetPitchName}
           detectedPitchName={lastDetectedNote?.pitch}
           centsOff={lastDetectedNote?.cents}
@@ -50,18 +48,20 @@ export function PracticeActiveView({
           holdDuration={holdDuration}
           requiredHoldTime={500}
           perfectNoteStreak={perfectNoteStreak}
+          centsTolerance={centsTolerance}
         />
       </Card>
-      {!zenMode && (
-        <Card className="flex min-h-[210px] flex-col justify-center p-5 md:p-6">
-          <ViolinFingerboard
-            targetNote={targetPitchName}
-            detectedPitchName={lastDetectedNote?.pitch}
-            centsDeviation={lastDetectedNote?.cents}
-            centsTolerance={centsTolerance}
-          />
-        </Card>
-      )}
+      <Card
+        data-testid="fingerboard-card"
+        className="flex min-h-0 flex-1 items-center justify-center p-2 sm:p-3"
+      >
+        <ViolinFingerboard
+          targetNote={targetPitchName}
+          detectedPitchName={lastDetectedNote?.pitch}
+          centsDeviation={lastDetectedNote?.cents}
+          centsTolerance={centsTolerance}
+        />
+      </Card>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Info, Music2 } from 'lucide-react'
 import { Observation } from '@/lib/technique-types'
 import { translateObservation } from '@/lib/curriculum/observation-translator'
 import { usePreferencesStore } from '@/stores/preferences-store'
@@ -21,6 +21,8 @@ export interface PracticeFeedbackProps {
   holdDuration?: number
   requiredHoldTime?: number
   perfectNoteStreak?: number
+  /** Tightens spacing and icon sizes for the side performance panel. */
+  compact?: boolean
 }
 
 /**
@@ -38,6 +40,7 @@ export function PracticeFeedback(props: PracticeFeedbackProps) {
     perfectNoteStreak,
     holdDuration,
     requiredHoldTime,
+    compact = false,
   } = props
 
   const language = usePreferencesStore((s) => s.language)
@@ -51,10 +54,16 @@ export function PracticeFeedback(props: PracticeFeedbackProps) {
   const shouldShowTechnical = showTechnicalDetails || feedbackLevel === 'advanced'
 
   return (
-    <div className="space-y-4" aria-live="polite">
-      <div className="flex min-h-[180px] flex-col items-center justify-center">
+    <div className={compact ? 'space-y-2' : 'space-y-4'} aria-live="polite">
+      <div
+        className={
+          compact
+            ? 'flex min-h-20 flex-col items-center justify-center [@media(max-height:620px)]:min-h-12'
+            : 'flex min-h-44 flex-col items-center justify-center'
+        }
+      >
         {!isPlaying ? (
-          <WaitingState status={status} targetNote={targetNote} copy={copy} />
+          <WaitingState status={status} targetNote={targetNote} copy={copy} compact={compact} />
         ) : (
           <ActiveFeedback
             targetNote={targetNote}
@@ -66,6 +75,7 @@ export function PracticeFeedback(props: PracticeFeedbackProps) {
             holdDuration={holdDuration}
             requiredHoldTime={requiredHoldTime}
             copy={copy}
+            compact={compact}
           />
         )}
       </div>
@@ -90,18 +100,29 @@ function WaitingState({
   status,
   targetNote,
   copy,
+  compact,
 }: {
   status: string
   targetNote: string
   copy: PracticeCopy
+  compact: boolean
 }) {
   if (status === 'listening' || status === 'validating' || status === 'correct') {
     return (
-      <div className="text-center">
-        <div className="mb-3 text-5xl" aria-hidden="true">
-          🎻
-        </div>
-        <div className="text-muted-foreground text-2xl font-medium">
+      <div className="flex items-center gap-2 text-center">
+        <Music2
+          className={
+            compact ? 'text-muted-foreground h-5 w-5' : 'text-muted-foreground mb-1 h-7 w-7'
+          }
+          aria-hidden="true"
+        />
+        <div
+          className={
+            compact
+              ? 'text-muted-foreground text-base font-medium'
+              : 'text-muted-foreground text-2xl font-medium'
+          }
+        >
           {copy.playTarget}{' '}
           <span className="text-foreground font-mono font-bold">{targetNote}</span>
         </div>
@@ -110,9 +131,25 @@ function WaitingState({
   }
 
   return (
-    <div className="space-y-1.5 text-center">
-      <div className="text-foreground font-mono text-5xl font-bold tabular-nums">{targetNote}</div>
-      <div className="text-muted-foreground text-sm">{copy.firstNoteHint}</div>
+    <div className={compact ? 'space-y-0.5 text-center' : 'space-y-1.5 text-center'}>
+      <div
+        className={
+          compact
+            ? 'text-foreground font-mono text-4xl font-bold tabular-nums'
+            : 'text-foreground font-mono text-5xl font-bold tabular-nums'
+        }
+      >
+        {targetNote}
+      </div>
+      <div
+        className={
+          compact
+            ? 'text-muted-foreground text-xs [@media(max-height:620px)]:hidden'
+            : 'text-muted-foreground text-sm'
+        }
+      >
+        {copy.firstNoteHint}
+      </div>
     </div>
   )
 }
@@ -127,6 +164,7 @@ function ActiveFeedback(props: {
   holdDuration?: number
   requiredHoldTime?: number
   copy: PracticeCopy
+  compact: boolean
 }) {
   const {
     targetNote,
@@ -137,38 +175,54 @@ function ActiveFeedback(props: {
     holdDuration = 0,
     requiredHoldTime = 300,
     copy,
+    compact,
   } = props
 
   if (!isCorrectNote) {
     return (
-      <WrongNoteFeedback detectedNote={detectedPitchName!} targetNote={targetNote} copy={copy} />
+      <WrongNoteFeedback
+        detectedNote={detectedPitchName!}
+        targetNote={targetNote}
+        copy={copy}
+        compact={compact}
+      />
     )
   }
 
   if (isInTune && isCorrectNote) {
     const holdProgress = Math.min(100, (holdDuration / requiredHoldTime) * 100)
-    return <PerfectFeedback holdProgress={holdProgress} copy={copy} />
+    return <PerfectFeedback holdProgress={holdProgress} copy={copy} compact={compact} />
   }
 
-  return <AdjustmentFeedback centsOff={centsOff!} copy={copy} />
+  return <AdjustmentFeedback centsOff={centsOff!} copy={copy} compact={compact} />
 }
 
 function PerfectFeedback({
   holdProgress = 0,
   copy,
+  compact,
 }: {
   holdProgress?: number
   copy: PracticeCopy
+  compact: boolean
 }) {
   return (
     <div className="relative text-center">
       <CheckCircle2
-        className="mx-auto mb-3 h-20 w-20 text-[var(--pitch-perfect)]"
+        className={
+          compact
+            ? 'mx-auto mb-0.5 h-10 w-10 text-[var(--pitch-perfect)]'
+            : 'mx-auto mb-3 h-20 w-20 text-[var(--pitch-perfect)]'
+        }
         aria-hidden="true"
       />
       {holdProgress > 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <svg className="h-28 w-28 -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+          <svg
+            className={compact ? 'h-14 w-14 -rotate-90' : 'h-28 w-28 -rotate-90'}
+            viewBox="0 0 160 160"
+            aria-hidden="true"
+          >
             <circle
               cx="80"
               cy="80"
@@ -176,7 +230,7 @@ function PerfectFeedback({
               fill="none"
               stroke="currentColor"
               strokeWidth="8"
-              className="text-green-500/20"
+              className="text-[var(--pitch-perfect)] opacity-25"
             />
             <circle
               cx="80"
@@ -192,14 +246,28 @@ function PerfectFeedback({
           </svg>
         </div>
       )}
-      <div className="text-3xl font-bold text-balance text-[var(--pitch-perfect)]">
+      <div
+        className={
+          compact
+            ? 'text-xl font-bold text-balance text-[var(--pitch-perfect)]'
+            : 'text-3xl font-bold text-balance text-[var(--pitch-perfect)]'
+        }
+      >
         {copy.perfect}
       </div>
     </div>
   )
 }
 
-function AdjustmentFeedback({ centsOff, copy }: { centsOff: number; copy: PracticeCopy }) {
+function AdjustmentFeedback({
+  centsOff,
+  copy,
+  compact,
+}: {
+  centsOff: number
+  copy: PracticeCopy
+  compact: boolean
+}) {
   const isAlmost = Math.abs(centsOff) < 15
   const colorVar = isAlmost ? 'var(--pitch-close-flat)' : 'var(--pitch-very-flat)'
   const directionIcon = centsOff > 0 ? '↓' : '↑'
@@ -208,13 +276,28 @@ function AdjustmentFeedback({ centsOff, copy }: { centsOff: number; copy: Practi
 
   return (
     <div className="text-center">
-      <div className="mb-2 text-7xl font-bold" style={{ color: colorVar }} aria-hidden="true">
+      <div
+        className={compact ? 'text-4xl leading-none font-bold' : 'mb-2 text-7xl font-bold'}
+        style={{ color: colorVar }}
+        aria-hidden="true"
+      >
         {directionIcon}
       </div>
-      <div className="text-3xl font-semibold text-balance" style={{ color: colorVar }}>
+      <div
+        className={
+          compact ? 'text-xl font-semibold text-balance' : 'text-3xl font-semibold text-balance'
+        }
+        style={{ color: colorVar }}
+      >
         {statusText}
       </div>
-      <div className="text-muted-foreground mt-1.5 text-lg">{tipText}</div>
+      <div
+        className={
+          compact ? 'text-muted-foreground text-sm' : 'text-muted-foreground mt-1.5 text-lg'
+        }
+      >
+        {tipText}
+      </div>
     </div>
   )
 }
@@ -223,25 +306,41 @@ function WrongNoteFeedback({
   detectedNote,
   targetNote,
   copy,
+  compact,
 }: {
   detectedNote: string
   targetNote: string
   copy: PracticeCopy
+  compact: boolean
 }) {
   return (
     <div className="text-center">
       <AlertTriangle
-        className="mx-auto mb-3 h-20 w-20 text-[var(--pitch-close-flat)]"
+        className={
+          compact
+            ? 'mx-auto mb-1 h-9 w-9 text-[var(--pitch-close-flat)]'
+            : 'mx-auto mb-3 h-20 w-20 text-[var(--pitch-close-flat)]'
+        }
         aria-hidden="true"
       />
-      <div className="mb-2 text-2xl font-bold text-balance text-[var(--pitch-close-flat)]">
+      <div
+        className={
+          compact
+            ? 'text-lg font-bold text-balance text-[var(--pitch-close-flat)]'
+            : 'mb-2 text-2xl font-bold text-balance text-[var(--pitch-close-flat)]'
+        }
+      >
         {copy.wrongNote}
       </div>
-      <div className="text-muted-foreground text-base">
+      <div
+        className={compact ? 'text-muted-foreground text-xs' : 'text-muted-foreground text-base'}
+      >
         {copy.playing}:{' '}
         <span className="text-foreground font-mono font-semibold">{detectedNote}</span>
       </div>
-      <div className="text-muted-foreground text-base">
+      <div
+        className={compact ? 'text-muted-foreground text-xs' : 'text-muted-foreground text-base'}
+      >
         {copy.needed}: <span className="text-foreground font-mono font-semibold">{targetNote}</span>
       </div>
     </div>
@@ -318,10 +417,16 @@ function ObservationItem({ observation }: { observation: Observation }) {
 
 function getObservationStyles(severity: number) {
   if (severity === 3) {
-    return { container: 'border-red-500/20 bg-red-500/10', icon: 'text-red-400' }
+    return { container: 'border-destructive/30 bg-destructive/10', icon: 'text-destructive' }
   }
   if (severity === 2) {
-    return { container: 'border-yellow-500/20 bg-yellow-500/10', icon: 'text-yellow-400' }
+    return {
+      container: 'border-[var(--pitch-close-flat)]/30 bg-[var(--pitch-close-flat)]/10',
+      icon: 'text-[var(--pitch-close-flat)]',
+    }
   }
-  return { container: 'border-blue-500/20 bg-blue-500/10', icon: 'text-blue-400' }
+  return {
+    container: 'border-primary/30 bg-primary/10',
+    icon: 'text-primary',
+  }
 }

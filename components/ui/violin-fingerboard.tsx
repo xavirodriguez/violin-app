@@ -115,11 +115,11 @@ export function ViolinFingerboard({
   if (detectedPitchName) descriptionParts.push(`${copy.detectedLabel}: ${detectedPitchName}`)
 
   return (
-    <div className="flex w-full flex-col items-center gap-2">
+    <div className="flex w-full flex-col items-center gap-1.5">
       <div
         role="img"
         aria-label={descriptionParts.join(' · ')}
-        className="border-border bg-muted/20 relative aspect-[5/3] w-full max-w-[380px] overflow-hidden rounded-xl border shadow-inner"
+        className="border-border bg-muted/20 split:w-[min(100%,380px,calc(32dvh*5/3))] relative aspect-[5/3] w-[min(100%,380px,calc(23dvh*5/3))] overflow-hidden rounded-xl border shadow-inner"
       >
         <canvas
           ref={baseCanvasRef}
@@ -136,7 +136,9 @@ export function ViolinFingerboard({
           aria-hidden="true"
         />
       </div>
-      <p className="text-muted-foreground text-center text-[11px]">{copy.fingerboardLegend}</p>
+      <p className="text-muted-foreground hidden text-center text-[11px] [@media(min-height:700px)]:block">
+        {copy.fingerboardLegend}
+      </p>
     </div>
   )
 }
