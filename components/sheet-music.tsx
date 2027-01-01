@@ -32,14 +32,14 @@ export function SheetMusic({ containerRef, isReady, error }: SheetMusicProps) {
   }
 
   return (
-    <div className="relative min-h-[200px] w-full rounded-lg bg-neutral-100 shadow-md">
+    <div className="bg-paper relative min-h-40 w-full rounded-lg shadow-md">
       {!isReady && (
         <div
           role="status"
           aria-live="polite"
           className="absolute inset-0 flex items-center justify-center"
         >
-          <div className="flex items-center gap-2 text-neutral-700">
+          <div className="text-paper-foreground flex items-center gap-2">
             <div
               className="border-primary h-4 w-4 animate-spin rounded-full border-2 border-t-transparent motion-reduce:animate-none"
               aria-hidden="true"

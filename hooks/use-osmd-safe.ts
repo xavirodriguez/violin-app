@@ -24,6 +24,7 @@ export function useOSMDSafe(
   highlightCurrentNote: () => void
   highlightRange: (startIndex: number, endIndex: number) => void
   applyHeatmap: (precisionMap: Record<number, number>) => void
+  setZoom: (zoom: number) => void
   onNoteClick: (
     handler: (data: { noteIndex: number; event: MouseEvent }) => void,
   ) => (() => void) | undefined
@@ -168,6 +169,18 @@ export function useOSMDSafe(
     [isReady],
   )
 
+  const setZoom = useCallback(
+    (zoom: number) => {
+      const osmd = osmdRef.current
+      if (!isReady || !osmd) return
+
+      osmd.Zoom = zoom
+      osmd.render()
+      osmd.cursor?.show()
+    },
+    [isReady],
+  )
+
   const highlightCurrentNote = useCallback(() => {
     const osmd = osmdRef.current
     if (!isReady || !osmd || !osmd.cursor || !containerRef.current) return
@@ -226,11 +239,11 @@ export function useOSMDSafe(
           typeof window !== 'undefined' &&
           window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-        containerRef.current?.querySelector('.osmd-cursor')?.scrollIntoView({
-          behavior: prefersReducedMotion ? 'auto' : 'smooth',
-          block: 'center',
-          inline: 'center',
-        })
+        const cursorElement = containerRef.current?.querySelector('.osmd-cursor')
+        // Scroll only the score's own scroll container (never the page or app shell).
+        if (cursorElement) {
+          scrollElementIntoNearestScroller(cursorElement, prefersReducedMotion ? 'auto' : 'smooth')
+        }
 
         highlightCurrentNote()
       },
@@ -263,9 +276,43 @@ export function useOSMDSafe(
     highlightCurrentNote,
     highlightRange,
     applyHeatmap,
+    setZoom,
     onNoteClick,
     scoreView,
   }
+}
+
+/**
+ * Brings an element into view by scrolling only its nearest scrollable ancestor.
+ * Unlike `Element.scrollIntoView`, this never scrolls the document or any outer layout.
+ */
+function scrollElementIntoNearestScroller(element: Element, behavior: ScrollBehavior): void {
+  let node = element.parentElement
+  while (node && node !== document.body) {
+    const overflowY = window.getComputedStyle(node).overflowY
+    if (overflowY === 'auto' || overflowY === 'scroll') {
+      break
+    }
+    node = node.parentElement
+  }
+  if (!node || node === document.body) return
+
+  const scroller = node
+  const scrollerRect = scroller.getBoundingClientRect()
+  const elementRect = element.getBoundingClientRect()
+  const margin = 32
+  const isVisible =
+    elementRect.top >= scrollerRect.top + margin &&
+    elementRect.bottom <= scrollerRect.bottom - margin
+
+  if (isVisible) return
+
+  const targetTop =
+    scroller.scrollTop +
+    (elementRect.top - scrollerRect.top) -
+    (scrollerRect.height - elementRect.height) / 2
+
+  scroller.scrollTo({ top: Math.max(0, targetTop), behavior })
 }
 
 interface StaffEntry {

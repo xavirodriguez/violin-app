@@ -70,6 +70,7 @@ function activateSession(
     practiceState: newState,
     countdown: null,
     error: undefined,
+    paused: false,
   })
   if (currentState?.exercise) {
     useAnalyticsStore.getState().startSession({
@@ -93,13 +94,16 @@ export interface PracticeStore {
   tempoConfig: { bpm: number; scale: number }
   loopRegion: LoopRegion | undefined
   requiredHoldTime: number
+  /** True when an active session was paused (capture stopped) and awaits an explicit resume. */
+  paused: boolean
 
   loadExercise: (exercise: Exercise) => void
   initialize: () => void
   start: () => Promise<void>
   startWithCountdown: (seconds?: number) => Promise<void>
   cancelCountdown: () => Promise<void>
-  stop: () => Promise<void>
+  stop: (options?: { paused?: boolean }) => Promise<void>
+  pause: () => Promise<void>
   reset: () => void
   internalUpdate: (event: PracticeEvent) => void
   dispatch: (event: PracticeUIEvent) => void
@@ -145,6 +149,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
   tempoConfig: { bpm: 60, scale: 1.0 },
   loopRegion: undefined,
   requiredHoldTime: 300,
+  paused: false,
 
   loadExercise: (exercise) => {
     try {
@@ -152,6 +157,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
       const indicatedBpm = validated.indicatedBpm ?? 60
       set({
         exercise: validated,
+        paused: false,
         tempoConfig: { bpm: indicatedBpm, scale: 1.0 },
         practiceState: {
           status: 'idle',
@@ -246,7 +252,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
     await audioManager.cleanup()
   },
 
-  stop: async () => {
+  stop: async (options) => {
     clearCountdownTimer()
     practiceService.stop()
     await audioManager.cleanup()
@@ -259,6 +265,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
       analyser: undefined,
       sessionToken: undefined,
       countdown: null,
+      paused: options?.paused === true,
       practiceState: currentPracticeState
         ? {
             ...currentPracticeState,
@@ -267,6 +274,11 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
           }
         : undefined,
     })
+  },
+
+  pause: async () => {
+    if (get().status !== 'active') return
+    await get().stop({ paused: true })
   },
 
   reset: () => {
@@ -280,6 +292,7 @@ export const usePracticeStore = create<PracticeStore>((set, get) => ({
       analyser: undefined,
       sessionToken: undefined,
       countdown: null,
+      paused: false,
     })
   },
 
@@ -444,5 +457,6 @@ function handlePracticeCompleted(set: (partial: Partial<PracticeStore>) => void)
     analyser: undefined,
     sessionToken: undefined,
     countdown: null,
+    paused: false,
   })
 }

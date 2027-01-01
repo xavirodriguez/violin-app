@@ -6,18 +6,15 @@ import { usePreferencesStore } from '@/stores/preferences-store'
 import { useTranslation } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Mic, MicOff, ArrowLeft } from 'lucide-react'
+import { Mic, MicOff } from 'lucide-react'
 import { TunerDisplay } from './tuner/TunerDisplay'
+import { ReferenceTones } from './tuner/ReferenceTones'
 import { AudioTroubleshooter } from './practice/AudioTroubleshooter'
 
-interface TunerModeProps {
-  onBackToPractice?: () => void
-}
-
 /**
- * Standalone violin tuner mode with keyboard Space toggle and unified AudioTroubleshooter.
+ * Standalone violin tuner destination with keyboard Space toggle and unified AudioTroubleshooter.
  */
-export function TunerMode({ onBackToPractice }: TunerModeProps) {
+export function TunerMode() {
   const {
     state,
     analyser,
@@ -43,6 +40,13 @@ export function TunerMode({ onBackToPractice }: TunerModeProps) {
       startListening()
     }
   }, [state.kind, startListening])
+
+  // Leaving the tuner must never leave the microphone capturing in the background.
+  useEffect(() => {
+    return () => {
+      void useTunerStore.getState().reset()
+    }
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,34 +91,34 @@ export function TunerMode({ onBackToPractice }: TunerModeProps) {
   }, [analyser, detector, isIdle, isError, updatePitch, detectionThreshold])
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <div className="space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-foreground text-2xl font-bold text-balance">{t.title}</h2>
-            <p className="text-muted-foreground text-sm">{t.subtitle}</p>
+    <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-5">
+      <div className="space-y-4">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-foreground text-xl font-bold text-balance sm:text-2xl">
+              {t.title}
+            </h2>
+            <p className="text-muted-foreground text-sm leading-relaxed">{t.subtitle}</p>
           </div>
-          {onBackToPractice && (
-            <Button variant="outline" size="sm" onClick={onBackToPractice} className="gap-1.5">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {t.backToPractice}
-            </Button>
-          )}
-        </div>
+        </header>
+
+        <ReferenceTones />
 
         {isError ? (
           <AudioTroubleshooter error={errorMessage} onRetry={() => void retry()} />
         ) : (
-          <Card className="p-8">
+          <Card className="p-5 sm:p-8">
             {isIdle && (
               <div className="space-y-4 text-center">
-                <Mic className="text-muted-foreground mx-auto h-14 w-14" aria-hidden="true" />
+                <Mic className="text-muted-foreground mx-auto h-12 w-12" aria-hidden="true" />
                 <div>
-                  <h3 className="text-foreground mb-2 text-xl font-semibold text-balance">
+                  <h3 className="text-foreground mb-2 text-lg font-semibold text-balance sm:text-xl">
                     {t.readyToTune}
                   </h3>
-                  <p className="text-muted-foreground mb-5 text-sm">{t.readyDesc}</p>
-                  <Button onClick={() => void initialize()} size="lg" className="gap-2">
+                  <p className="text-muted-foreground mb-5 text-sm leading-relaxed">
+                    {t.readyDesc}
+                  </p>
+                  <Button onClick={() => void initialize()} size="lg" className="h-12 gap-2 px-6">
                     <Mic className="h-4 w-4" aria-hidden="true" />
                     {t.startTuner}
                   </Button>
@@ -136,8 +140,12 @@ export function TunerMode({ onBackToPractice }: TunerModeProps) {
               <div className="space-y-8">
                 <TunerDisplay />
 
-                <div className="border-border flex justify-center gap-2 border-t pt-6">
-                  <Button onClick={() => void reset()} variant="outline" className="gap-2">
+                <div className="border-border flex justify-center border-t pt-6">
+                  <Button
+                    onClick={() => void reset()}
+                    variant="outline"
+                    className="h-12 gap-2 px-6"
+                  >
                     <MicOff className="h-4 w-4" aria-hidden="true" />
                     {t.stopTuner}
                   </Button>

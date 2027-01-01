@@ -4,33 +4,30 @@ import { useState, useEffect, useCallback } from 'react'
 import { TunerMode } from '@/components/tuner-mode'
 import { PracticeMode } from '@/components/practice-mode'
 import { AnalyticsDashboard } from '@/components/analytics-dashboard'
-import SettingsDialog from '@/components/settings-dialog'
-import { useTranslation } from '@/lib/i18n'
-import { usePreferencesStore } from '@/stores/preferences-store'
+import SettingsPanel from '@/components/settings-dialog'
+import {
+  AppBottomNavigation,
+  type AppDestination,
+} from '@/components/navigation/app-bottom-navigation'
 import { useCurriculumStore } from '@/stores/curriculum-store'
 import { useMasteryStore } from '@/stores/mastery-store'
 import { useAnalyticsStore } from '@/stores/analytics-store'
 import { usePracticeStore } from '@/stores/practice-store'
-import { useAudioPlayer } from '@/hooks/use-audio-player'
 import { INITIAL_CURRICULUM } from '@/lib/curriculum/content'
 import { allExercises } from '@/lib/exercises'
-import { Music, Target, LayoutDashboard, Settings } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 
-type AppMode = 'practice' | 'tuner' | 'dashboard'
+const VALID_DESTINATIONS: readonly AppDestination[] = ['practice', 'tuner', 'dashboard', 'settings']
 
-const VALID_MODES: readonly AppMode[] = ['practice', 'tuner', 'dashboard']
+function destinationFromTab(tab: string | null): AppDestination | null {
+  if (!tab) return null
+  return VALID_DESTINATIONS.includes(tab as AppDestination) ? (tab as AppDestination) : null
+}
 
-const OPEN_STRING_TONES = [
-  { label: 'G', note: 'G3', freq: 196.0 },
-  { label: 'D', note: 'D4', freq: 293.66 },
-  { label: 'A', note: 'A4', freq: 440.0 },
-  { label: 'E', note: 'E5', freq: 659.25 },
-] as const
-
-function updateQueryParams(updates: Record<string, string | null>) {
+function updateQueryParams(
+  updates: Record<string, string | null>,
+  mode: 'push' | 'replace' = 'replace',
+) {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
   for (const [key, value] of Object.entries(updates)) {
@@ -40,35 +37,35 @@ function updateQueryParams(updates: Record<string, string | null>) {
       url.searchParams.set(key, value)
     }
   }
-  window.history.replaceState(null, '', url.toString())
+  if (mode === 'push') {
+    window.history.pushState(null, '', url.toString())
+  } else {
+    window.history.replaceState(null, '', url.toString())
+  }
 }
 
 /**
- * The main component for the home page.
- * @remarks Opens directly into Practice Studio so the score and controls are immediately ready.
+ * Application shell: a full-viewport workspace with a persistent bottom navigation.
+ * The active destination is mirrored in the `tab` query parameter so browser history works.
  */
 export default function Home() {
-  const [mode, setMode] = useState<AppMode>('practice')
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [destination, setDestination] = useState<AppDestination>('practice')
   const [isZenMode, setIsZenMode] = useState(false)
-  const language = usePreferencesStore((s) => s.language)
-  const t = useTranslation(language)
-  const player = useAudioPlayer()
+  const activeExerciseId = usePracticeStore((s) => s.practiceState?.exercise.id)
+  const loadExercise = usePracticeStore((s) => s.loadExercise)
   const initializeCurriculum = useCurriculumStore((s) => s.initializeCurriculum)
   const curriculumUnits = useCurriculumStore((s) => s.units)
   const calculateMastery = useMasteryStore((s) => s.calculateMastery)
   const totalSessions = useAnalyticsStore((s) => s.progress.totalPracticeSessions)
-  const activeExerciseId = usePracticeStore((s) => s.practiceState?.exercise.id)
-  const loadExercise = usePracticeStore((s) => s.loadExercise)
-
-  const freqFormatter = new Intl.NumberFormat(language, { maximumFractionDigits: 0 })
 
   useEffect(() => {
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search)
-      const tab = params.get('tab') as AppMode | null
-      if (tab && VALID_MODES.includes(tab)) {
-        setMode(tab)
+      const tabDestination = destinationFromTab(params.get('tab'))
+      if (tabDestination) {
+        setDestination(tabDestination)
+      } else if (params.get('tab') === null) {
+        setDestination('practice')
       }
       if (params.get('zen') === '1') {
         setIsZenMode(true)
@@ -84,9 +81,9 @@ export default function Home() {
     return () => window.removeEventListener('popstate', syncFromUrl)
   }, [loadExercise])
 
-  const handleModeChange = useCallback((nextMode: AppMode) => {
-    setMode(nextMode)
-    updateQueryParams({ tab: nextMode === 'practice' ? null : nextMode })
+  const handleDestinationChange = useCallback((next: AppDestination) => {
+    setDestination(next)
+    updateQueryParams({ tab: next === 'practice' ? null : next }, 'push')
   }, [])
 
   const handleZenModeChange = useCallback((zen: boolean) => {
@@ -110,103 +107,28 @@ export default function Home() {
     }
   }, [initializeCurriculum, curriculumUnits.length])
 
-  const showHeader = !(mode === 'practice' && isZenMode)
+  const isPractice = destination === 'practice'
 
   return (
-    <>
-      <div className="bg-background flex min-h-screen flex-col">
-        {showHeader && (
-          <header className="border-border bg-card/90 border-b backdrop-blur-sm">
-            <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Music className="text-primary h-5 w-5" aria-hidden="true" />
-                  <h1 className="text-foreground text-base font-bold tracking-tight text-balance whitespace-nowrap">
-                    Violin Studio
-                  </h1>
-                </div>
-
-                <TooltipProvider delayDuration={300}>
-                  <div
-                    role="group"
-                    className="border-border hidden items-center gap-1 border-l pl-3 sm:flex"
-                    aria-label={t.tuner.refTonesGroup}
-                  >
-                    {OPEN_STRING_TONES.map((tone) => (
-                      <Tooltip key={tone.note}>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 font-mono text-xs font-bold tabular-nums"
-                            onClick={() => player.playNote(tone.freq, 1800)}
-                            aria-label={`${t.tuner.playRefTone} ${tone.note}`}
-                          >
-                            {tone.label}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="tabular-nums">
-                          {tone.note} ({freqFormatter.format(tone.freq)}&nbsp;Hz)
-                        </TooltipContent>
-                      </Tooltip>
-                    ))}
-                  </div>
-                </TooltipProvider>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <TooltipProvider delayDuration={300}>
-                  <Tabs value={mode} onValueChange={(value) => handleModeChange(value as AppMode)}>
-                    <TabsList className="h-9">
-                      <TabsTrigger value="practice" className="gap-1.5 text-xs sm:text-sm">
-                        <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.common.practice}
-                      </TabsTrigger>
-                      <TabsTrigger value="tuner" className="gap-1.5 text-xs sm:text-sm">
-                        <Target className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.tuner.title}
-                      </TabsTrigger>
-                      <TabsTrigger value="dashboard" className="gap-1.5 text-xs sm:text-sm">
-                        <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.common.progress}
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9"
-                        onClick={() => setIsSettingsOpen(true)}
-                        aria-label={t.settings.title}
-                      >
-                        <Settings className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{t.settings.title}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-            </div>
-          </header>
+    <div className="app-shell bg-background flex flex-col overflow-hidden">
+      <main
+        id="main-content"
+        className={cn(
+          'min-h-0 flex-1',
+          isPractice ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain',
         )}
+      >
+        {isPractice && (
+          <PracticeMode initialZenMode={isZenMode} onZenModeChange={handleZenModeChange} />
+        )}
+        {destination === 'tuner' && <TunerMode />}
+        {destination === 'dashboard' && (
+          <AnalyticsDashboard onOpenPractice={() => handleDestinationChange('practice')} />
+        )}
+        {destination === 'settings' && <SettingsPanel />}
+      </main>
 
-        <main id="main-content" className="flex-1">
-          {mode === 'practice' && (
-            <PracticeMode initialZenMode={isZenMode} onZenModeChange={handleZenModeChange} />
-          )}
-          {mode === 'tuner' && <TunerMode onBackToPractice={() => handleModeChange('practice')} />}
-          {mode === 'dashboard' && (
-            <AnalyticsDashboard onOpenPractice={() => handleModeChange('practice')} />
-          )}
-        </main>
-      </div>
-
-      <SettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-    </>
+      <AppBottomNavigation value={destination} onChange={handleDestinationChange} />
+    </div>
   )
 }
